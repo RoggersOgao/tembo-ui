@@ -13,6 +13,12 @@ export const objectKeys = {
   deleted: (id: string) => [...objectKeys.bucket(id), "deleted"] as const,
   text: (id: string, key: string) => [...objectKeys.bucket(id), "text", key] as const,
 };
+export const backupKeys = {
+  all: ["backups"] as const,
+  list: (bucketId?: string) => [...backupKeys.all, "list", bucketId ?? "all"] as const,
+  files: (id: string) => [...backupKeys.all, "files", id] as const,
+  schedule: (bucketId: string) => [...backupKeys.all, "schedule", bucketId] as const,
+};
 export const overviewKeys = { all: ["overview"] as const };
 export const accountKeys = {
   keys: ["access-keys"] as const,

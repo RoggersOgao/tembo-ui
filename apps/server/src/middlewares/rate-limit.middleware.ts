@@ -19,7 +19,7 @@ const perPerson = (windowMs: number, max: number, message: string) =>
 
 export const generalRateLimit = perPerson(60 * 1000, 300, 'Too many requests. Wait a minute and try again.');
 /** Pieces of files: a large upload is many small requests. */
-export const uploadRateLimit = perPerson(60 * 1000, 3000, 'You are uploading too quickly. Wait a minute and try again.');
+export const uploadRateLimit = perPerson(60 * 1000, 12000, 'You are uploading too quickly. Wait a minute and try again.');
 export const createRateLimit = perPerson(60 * 60 * 1000, 60, 'Too many created in the last hour. Try again later.');
 /** The public analytics endpoints, which have no signed-in person. */
 export const analyticsRateLimit = rateLimit({

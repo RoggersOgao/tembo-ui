@@ -168,7 +168,8 @@ function Encryption({ bucketId, settings }: { bucketId: string; settings: Bucket
   );
 }
 
-function CopyTo({ bucket, settings }: { bucket: Bucket; settings: BucketSettings }) {
+/** Where a bucket's new files are copied to as well: another bucket here, or on another server. */
+export function CopyTo({ bucket, settings, title = "Replication" }: { bucket: Bucket; settings: BucketSettings; title?: string }) {
   const buckets = useBuckets();
   const remotes = useRemotes();
   const [server, setServer] = useState(settings.copyTo?.includes(":") ? settings.copyTo.split(":")[0]! : "");
@@ -176,8 +177,8 @@ function CopyTo({ bucket, settings }: { bucket: Bucket; settings: BucketSettings
   const next = target ? (server ? `${server}:${target}` : target) : null;
   return (
     <SettingCard
-      title="Copy to another bucket"
-      description="Every new file is copied there too, here or on another server. Both buckets have to keep older versions. Deletions are not copied."
+      title={title}
+      description="Every new file is copied to another bucket too, on this server or another. Both buckets have to keep older versions. Deletions are not copied."
       bucketId={bucket.id}
       dirty={next !== settings.copyTo}
       change={() => ({ copyTo: next })}
@@ -200,7 +201,7 @@ function CopyTo({ bucket, settings }: { bucket: Bucket; settings: BucketSettings
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <FieldDescription>Other servers are added under Settings.</FieldDescription>
+          <FieldDescription>Other servers are added on the Replication page.</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="copy-target">Bucket</FieldLabel>

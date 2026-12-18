@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 
+import { BackupController } from '../../controllers/storage/backup.controller';
 import { BucketController } from '../../controllers/storage/bucket.controller';
 import { ObjectController } from '../../controllers/storage/object.controller';
 import { ServerController } from '../../controllers/storage/server.controller';
@@ -17,9 +18,11 @@ router.use(authMiddleware);
 const piece = express.raw({ type: 'application/octet-stream', limit: CHUNK });
 router.put('/uploads/:uploadId/chunks/:number', uploadRateLimit, requireScope('object:write'), piece, route(UploadController.receive));
 
+router.get('/uploads', uploadRateLimit, requireScope('object:write'), route(UploadController.unfinished));
 router.get('/uploads/:uploadId', uploadRateLimit, requireScope('object:write'), route(UploadController.get));
 router.post('/uploads/:uploadId/complete', uploadRateLimit, requireScope('object:write'), route(UploadController.finish));
 router.delete('/uploads/:uploadId', uploadRateLimit, requireScope('object:write'), route(UploadController.cancel));
+router.put('/buckets/:bucketId/files', uploadRateLimit, requireScope('object:write'), piece, route(UploadController.whole));
 router.post('/buckets/:bucketId/uploads', uploadRateLimit, requireScope('object:write'), route(UploadController.start));
 
 router.use(generalRateLimit);
@@ -38,6 +41,7 @@ router.delete('/buckets/:bucketId', requireScope('bucket:write'), route(BucketCo
 // ── Files ─────────────────────────────────────────────────────────────────────
 // A key travels in the query: it may hold slashes and anything else an address would read as something else
 router.get('/buckets/:bucketId/objects', requireScope('object:read'), route(ObjectController.list));
+router.get('/buckets/:bucketId/objects/sizes', requireScope('object:read'), route(ObjectController.sizes));
 router.get('/buckets/:bucketId/objects/details', requireScope('object:read'), route(ObjectController.details));
 router.get('/buckets/:bucketId/objects/versions', requireScope('object:read'), route(ObjectController.versions));
 router.get('/buckets/:bucketId/objects/deleted', requireScope('object:read'), route(ObjectController.deleted));
@@ -54,6 +58,14 @@ router.post('/buckets/:bucketId/objects/delete', requireScope('object:write'), r
 router.post('/buckets/:bucketId/folders', requireScope('object:write'), route(ObjectController.createFolder));
 
 // ── The server as a whole ─────────────────────────────────────────────────────
+router.get('/backups', requireScope('bucket:read'), route(BackupController.list));
+router.post('/backups', requireSession, route(BackupController.create));
+router.get('/backups/:backupId', requireScope('bucket:read'), route(BackupController.get));
+router.get('/backups/:backupId/files', requireScope('bucket:read'), route(BackupController.files));
+router.post('/backups/:backupId/restore', requireSession, route(BackupController.restore));
+router.delete('/backups/:backupId', requireSession, route(BackupController.remove));
+router.get('/buckets/:bucketId/backup-schedule', requireScope('bucket:read'), route(BackupController.schedule));
+router.patch('/buckets/:bucketId/backup-schedule', requireSession, route(BackupController.setSchedule));
 router.get('/server/health', requireScope('bucket:read'), route(ServerController.health));
 router.post('/server/integrity', requireSession, route(ServerController.startIntegrityCheck));
 router.get('/kms-keys', requireScope('bucket:read'), route(ServerController.kmsKeys));

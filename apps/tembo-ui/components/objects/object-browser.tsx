@@ -2,22 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState, type DragEvent } from "react"
 import { useRouter } from "next/navigation"
-import {
-  ChevronDown,
-  FileUp,
-  FolderPlus,
-  FolderUp,
-  LayoutGrid,
-  Trash2,
-  Upload,
-} from "lucide-react"
+import { FolderPlus, LayoutGrid, Trash2, Upload } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
 import { toast } from "@workspace/ui/components/toast"
 import { LoadError } from "@/components/common/load-error"
 import { useConfirm } from "@/components/common/use-confirm"
@@ -32,8 +18,9 @@ import {
   useObjects,
 } from "@/hooks/use-objects"
 import type { Bucket } from "@/lib/api/storage.api"
-import { fromDrop, fromPicker, type PickedFile } from "@/lib/dropped-files"
+import { fromDrop, type PickedFile } from "@/lib/dropped-files"
 import { sayFailed } from "@/lib/fail"
+import { sizesThere, splitByThere } from "@/lib/already-there"
 import { baseName, formatNumber, plural } from "@/lib/format"
 import { useUploadStore } from "@/stores/upload-store"
 import {
@@ -46,6 +33,7 @@ import {
 import { FileThumb } from "./file-thumb"
 import { FolderTile } from "./folder-tile"
 import { NewFolderDialog } from "./new-folder-dialog"
+import { UploadDialog } from "./upload-dialog"
 import { ObjectSheet } from "./object-sheet"
 import { PathBar } from "./path-bar"
 import { ShareDialog } from "./share-dialog"
@@ -78,10 +66,9 @@ export function ObjectBrowser({
   const [sharing, setSharing] = useState<string | null>(null)
   const [newFolder, setNewFolder] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [view, setView] = useViewMode("tembo.files.view", "list")
   const depth = useRef(0)
-  const files = useRef<HTMLInputElement>(null)
-  const folder = useRef<HTMLInputElement>(null)
 
   const href = (to: string) =>
     `/buckets/${bucket.id}${to ? `?path=${encodeURIComponent(to)}` : ""}`
@@ -183,16 +170,45 @@ export function ObjectBrowser({
     [bucket.id, act]
   )
 
-  const send = async (picked: PickedFile[]) => {
+  const existingSizes = useMemo(
+    () =>
+      new Map(
+        entries.flatMap((e) => (isFolder(e) ? [] : [[e.key, e.size] as const]))
+      ),
+    [entries]
+  )
+
+  // Files dropped on the page itself. Those already there just the same are left out; replacing others is asked about.
+  const send = async (dropped: PickedFile[]) => {
+    if (!dropped.length) return
+    let there: Map<string, number>
+    try {
+      there = await sizesThere(
+        bucket.id,
+        path,
+        dropped.map((p) => p.path),
+        existingSizes
+      )
+    } catch {
+      there = new Map() // not knowing is no reason to stop
+    }
+    const { same } = splitByThere(dropped, path, there)
+    const left = new Set(same)
+    const picked = dropped.filter((p) => !left.has(p))
+    if (same.length)
+      toast.add({
+        type: "info",
+        title: picked.length
+          ? `${plural(same.length, "file")} already there left out`
+          : "Everything is already there",
+        description: "Same name, same place and same size.",
+      })
     if (!picked.length) return
-    const existing = new Set(
-      entries.filter((e) => !isFolder(e)).map((e) => e.key)
-    )
     const items = picked.map(({ file, path: below }) => ({
       file,
       key: path + below,
     }))
-    const replaced = items.filter((i) => existing.has(i.key))
+    const replaced = items.filter((i) => there.has(i.key))
     if (replaced.length) {
       const ok = await confirm({
         title:
@@ -204,7 +220,7 @@ export function ObjectBrowser({
       })
       if (!ok) return
     }
-    upload(bucket, items)
+    upload(bucket, path, picked)
   }
 
   const onDrop = (e: DragEvent) => {
@@ -248,50 +264,11 @@ export function ObjectBrowser({
           <Button variant="outline" onClick={() => setNewFolder(true)}>
             <FolderPlus aria-hidden="true" /> New folder
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button>
-                  <Upload aria-hidden="true" /> Upload{" "}
-                  <ChevronDown aria-hidden="true" />
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem onClick={() => files.current?.click()}>
-                <FileUp aria-hidden="true" /> Files
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => folder.current?.click()}>
-                <FolderUp aria-hidden="true" /> A folder
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button onClick={() => setUploading(true)}>
+            <Upload aria-hidden="true" /> Upload
+          </Button>
         </div>
       </div>
-      {[
-        { ref: files, label: "Choose files to upload", extra: {} },
-        {
-          ref: folder,
-          label: "Choose a folder to upload",
-          extra: { webkitdirectory: "" },
-        },
-      ].map(({ ref, label, extra }) => (
-        <input
-          key={label}
-          ref={ref}
-          type="file"
-          multiple
-          hidden
-          aria-label={label}
-          {...extra}
-          onChange={(e) => {
-            const picked = fromPicker(e.target.files)
-            // Choosing the same file again should count as a choice
-            e.target.value = ""
-            void send(picked)
-          }}
-        />
-      ))}
 
       <DataTable
         columns={columns}
@@ -320,7 +297,7 @@ export function ObjectBrowser({
                 {path ? "This folder is empty" : "This bucket is empty"}
               </p>
               <p>Drop files here, or choose them from your computer.</p>
-              <Button variant="outline" onClick={() => files.current?.click()}>
+              <Button variant="outline" onClick={() => setUploading(true)}>
                 <Upload aria-hidden="true" /> Choose files
               </Button>
             </div>
@@ -442,6 +419,16 @@ export function ObjectBrowser({
         </div>
       )}
 
+      <UploadDialog
+        open={uploading}
+        onClose={() => setUploading(false)}
+        where={path ? baseName(path) : bucket.name}
+        prefix={path}
+        bucketId={bucket.id}
+        existing={existingSizes}
+        keepsVersions={keepsVersions}
+        onUpload={(picked) => upload(bucket, path, picked)}
+      />
       <NewFolderDialog
         bucketId={bucket.id}
         path={path}

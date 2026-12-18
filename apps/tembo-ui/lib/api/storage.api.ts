@@ -1,267 +1,490 @@
-import { api, apiUrl, query } from "./client";
+import { api, apiUrl, query } from "./client"
 
 export interface Bucket {
-  id: string;
-  name: string;
-  objectCount: number;
-  sizeBytes: number;
-  maxSizeGb: number;
-  objectLimit: number;
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  name: string
+  objectCount: number
+  sizeBytes: number
+  maxSizeGb: number
+  objectLimit: number
+  createdAt: string
+  updatedAt: string
 }
 export interface StoredObject {
-  key: string;
-  size: number;
-  etag: string;
-  modifiedAt: string | null;
-  storageClass: string;
+  key: string
+  size: number
+  etag: string
+  modifiedAt: string | null
+  storageClass: string
 }
 export interface ObjectPage {
-  folders: string[];
-  objects: StoredObject[];
-  next: string | null;
+  folders: string[]
+  objects: StoredObject[]
+  next: string | null
 }
 export interface ObjectDetails {
-  key: string;
-  size: number;
-  contentType: string;
-  etag: string;
+  key: string
+  size: number
+  contentType: string
+  etag: string
 }
 export interface FileDetails extends ObjectDetails {
-  storageClass: string;
+  storageClass: string
   /** An archived file can be read until then; null when it cannot be read now. */
-  readableUntil: string | null;
-  encryption: "none" | "server" | "kms" | "customer";
-  tags: Record<string, string>;
+  readableUntil: string | null
+  encryption: "none" | "server" | "kms" | "customer"
+  tags: Record<string, string>
   /** Where anyone can open it, when the file is public. */
-  publicUrl: string | null;
+  publicUrl: string | null
   /** Set when a check found its bytes changed on the disk since it was written. */
-  damaged: { foundAt: string; reason: string } | null;
+  damaged: { foundAt: string; reason: string } | null
 }
 export interface ObjectVersion {
-  key: string;
-  versionId: string;
-  size: number;
-  modifiedAt: string | null;
-  latest: boolean;
+  key: string
+  versionId: string
+  size: number
+  modifiedAt: string | null
+  latest: boolean
   /** The note that the file was deleted, not a version of it. */
-  deleted: boolean;
+  deleted: boolean
 }
 export interface DeletedFile {
-  key: string;
-  deletedAt: string | null;
+  key: string
+  deletedAt: string | null
   /** The version to bring back. */
-  versionId: string;
-  size: number;
+  versionId: string
+  size: number
 }
 export interface BucketSettings {
-  versioning: "off" | "on" | "paused";
-  access: "private" | "public" | "custom";
+  versioning: "off" | "on" | "paused"
+  access: "private" | "public" | "custom"
   /** In days; 0 is never. */
-  deleteFilesAfter: number;
-  deleteVersionsAfter: number;
+  deleteFilesAfter: number
+  deleteVersionsAfter: number
   /** Files move to a colder class this many days after their upload. */
-  moveAfter: { days: number; storageClass: string } | null;
+  moveAfter: { days: number; storageClass: string } | null
   /** Rules set over S3, by name. */
-  otherRules: string[];
+  otherRules: string[]
   /** Which web pages may call the bucket from a browser. Null: the server's own rule. */
-  cors: CorsRule[] | null;
-  website: { index: string; error: string | null } | null;
-  notifications: Notification[];
-  defaultEncryption: DefaultEncryption;
+  cors: CorsRule[] | null
+  website: { index: string; error: string | null } | null
+  notifications: Notification[]
+  defaultEncryption: DefaultEncryption
   /** A bucket of yours, or "server:bucket". */
-  copyTo: string | null;
-  objectLock: boolean;
-  encrypted: boolean;
+  copyTo: string | null
+  objectLock: boolean
+  encrypted: boolean
   /** What the last check for damaged files found. Null until one has finished, or when files are not checked. */
-  health: BucketHealth | null;
+  health: BucketHealth | null
 }
 export interface BucketHealth {
-  checkedAt: string;
+  checkedAt: string
   /** Files read back and compared, older versions included. */
-  checked: number;
-  damaged: { key: string; versionId: string | null; size: number; reason: string; foundAt: string }[];
+  checked: number
+  damaged: {
+    key: string
+    versionId: string | null
+    size: number
+    reason: string
+    foundAt: string
+  }[]
 }
 export interface CorsRule {
-  origins: string[];
-  methods: string[];
-  headers: string[];
-  exposeHeaders: string[];
-  maxAgeSeconds: number | null;
+  origins: string[]
+  methods: string[]
+  headers: string[]
+  exposeHeaders: string[]
+  maxAgeSeconds: number | null
 }
 export interface Notification {
-  url: string;
-  events: string[];
-  prefix: string;
-  suffix: string;
+  url: string
+  events: string[]
+  prefix: string
+  suffix: string
 }
-export type DefaultEncryption = { kind: "none" } | { kind: "server" } | { kind: "kms"; keyId: string };
+export type DefaultEncryption =
+  | { kind: "none" }
+  | { kind: "server" }
+  | { kind: "kms"; keyId: string }
 export type SettingsChange = Partial<{
-  versioning: boolean;
-  publicRead: boolean;
-  deleteFilesAfter: number;
-  deleteVersionsAfter: number;
-  moveAfter: { days: number; storageClass: string } | null;
-  cors: CorsRule[] | null;
-  website: { index: string; error: string | null } | null;
-  notifications: Notification[];
-  defaultEncryption: DefaultEncryption;
-  copyTo: string | null;
-}>;
+  versioning: boolean
+  publicRead: boolean
+  deleteFilesAfter: number
+  deleteVersionsAfter: number
+  moveAfter: { days: number; storageClass: string } | null
+  cors: CorsRule[] | null
+  website: { index: string; error: string | null } | null
+  notifications: Notification[]
+  defaultEncryption: DefaultEncryption
+  copyTo: string | null
+}>
 /** From warm to cold. The last two are archives: a file in them has to be unarchived to be read. */
 export const STORAGE_CLASSES = [
   { id: "STANDARD", name: "Standard", text: "Read often" },
-  { id: "INTELLIGENT_TIERING", name: "Intelligent tiering", text: "Not sure how often" },
+  {
+    id: "INTELLIGENT_TIERING",
+    name: "Intelligent tiering",
+    text: "Not sure how often",
+  },
   { id: "STANDARD_IA", name: "Infrequent access", text: "Read now and then" },
-  { id: "ONEZONE_IA", name: "One zone, infrequent", text: "Read now and then, easy to make again" },
-  { id: "GLACIER_IR", name: "Glacier, instant", text: "Read rarely, at once when it is" },
+  {
+    id: "ONEZONE_IA",
+    name: "One zone, infrequent",
+    text: "Read now and then, easy to make again",
+  },
+  {
+    id: "GLACIER_IR",
+    name: "Glacier, instant",
+    text: "Read rarely, at once when it is",
+  },
   { id: "GLACIER", name: "Glacier", text: "Archive: unarchive to read" },
-  { id: "DEEP_ARCHIVE", name: "Deep archive", text: "Archive kept for years: unarchive to read" },
-] as const;
-export const ARCHIVES = ["GLACIER", "DEEP_ARCHIVE"];
-export const className = (id: string) => STORAGE_CLASSES.find((c) => c.id === id)?.name ?? id;
+  {
+    id: "DEEP_ARCHIVE",
+    name: "Deep archive",
+    text: "Archive kept for years: unarchive to read",
+  },
+] as const
+export const ARCHIVES = ["GLACIER", "DEEP_ARCHIVE"]
+export const className = (id: string) =>
+  STORAGE_CLASSES.find((c) => c.id === id)?.name ?? id
 
 /** How the storage engine is doing, as `GET /_tembo/health` reports it. Numbers are null where they do not apply. */
 export interface ServerHealth {
-  status: "ok" | "degraded";
-  concerns: string[];
+  status: "ok" | "degraded"
+  concerns: string[]
   /** Whether this person runs the server: only they see its folders, process and damaged files. */
-  admin: boolean;
-  version: string;
-  region: string;
-  uptimeSecs: number | null;
-  startedAtMs: number | null;
+  admin: boolean
+  version: string
+  region: string
+  uptimeSecs: number | null
+  startedAtMs: number | null
   settings: {
-    storage: "zero-copy" | "files" | "memory" | null;
-    dataDir: string | null;
-    coldDir: string | null;
-    encryptedAtRest: boolean;
-    sigv4: boolean | null;
-    port: number | null;
-    integrityEveryHours: number | null;
-    maxBodyBytes: number | null;
-    webhooksSigned: boolean;
-    webhooksToPrivateNetworks: boolean;
-    controlServer: boolean;
-  };
-  ioUring: { available: boolean };
+    storage: "zero-copy" | "files" | "memory" | null
+    dataDir: string | null
+    coldDir: string | null
+    encryptedAtRest: boolean
+    sigv4: boolean | null
+    port: number | null
+    integrityEveryHours: number | null
+    maxBodyBytes: number | null
+    webhooksSigned: boolean
+    webhooksToPrivateNetworks: boolean
+    controlServer: boolean
+  }
+  /** The rings files are read and written through, one per engine thread. Counts are since the engine started. */
+  ioUring: {
+    available: boolean
+    rings?: number
+    inFlight?: number
+    submitted?: number
+    completed?: number
+    failed?: number
+    calls?: number
+    plain?: number
+  }
   zeroCopy: {
-    health: string;
-    concerns: string[];
-    ioUringActive: boolean;
-    rings: { total: number; inFlight: number; completed: number; errors: number; avgLatencyNs: number };
-    operations: { iops: number; bandwidthMbps: number; latencyP50Us: number; latencyP99Us: number; latencyP999Us: number; errorRate: number };
-    scheduler: { queued: number; active: number; executed: number };
-    backpressure: { available: number; waiting: number; capacity: number };
-    cache: { entries: number; sizeBytes: number; hits: number; misses: number; hitRate: number; evictions: number };
-    memory: { liveBytes: number; allocatedBytes: number; freedBytes: number; pressure: number; smallBuffersFree: number; registeredBuffers: number };
-    openFiles: number;
-  } | null;
+    health: string
+    concerns: string[]
+    ioUringActive: boolean
+    rings: {
+      total: number
+      inFlight: number
+      completed: number
+      errors: number
+      avgLatencyNs: number
+    }
+    operations: {
+      iops: number
+      bandwidthMbps: number
+      latencyP50Us: number
+      latencyP99Us: number
+      latencyP999Us: number
+      errorRate: number
+    }
+    scheduler: { queued: number; active: number; executed: number }
+    backpressure: { available: number; waiting: number; capacity: number }
+    cache: {
+      entries: number
+      sizeBytes: number
+      hits: number
+      misses: number
+      hitRate: number
+      evictions: number
+    }
+    memory: {
+      liveBytes: number
+      allocatedBytes: number
+      freedBytes: number
+      pressure: number
+      smallBuffersFree: number
+      registeredBuffers: number
+    }
+    openFiles: number
+  } | null
   integrity: {
-    running: boolean;
+    running: boolean
     last: {
-      startedMs: number;
-      finishedMs: number | null;
-      checked: number;
-      intact: number;
-      fingerprinted: number;
-      bytes: number;
-      damaged: { bucket: string | null; key: string; size: number; reason: string; foundMs: number }[];
-    } | null;
-  } | null;
-  process: { rssBytes: number | null; peakRssBytes: number | null; threads: number | null; openFiles: number | null; pid: number } | null;
+      startedMs: number
+      finishedMs: number | null
+      checked: number
+      intact: number
+      fingerprinted: number
+      bytes: number
+      damaged: {
+        bucket: string | null
+        key: string
+        size: number
+        reason: string
+        foundMs: number
+      }[]
+    } | null
+  } | null
+  process: {
+    rssBytes: number | null
+    peakRssBytes: number | null
+    threads: number | null
+    openFiles: number | null
+    pid: number
+  } | null
+}
+
+/** A copy of every file of a bucket at one time, kept by this server. */
+export interface Backup {
+  id: string
+  bucketId: string
+  bucketName: string
+  label: string
+  kind: "manual" | "scheduled" | "imported"
+  status: "running" | "done" | "failed"
+  createdAt: string
+  finishedAt: string | null
+  files: number
+  bytes: number
+  skipped: { key: string; reason: string }[]
+}
+
+export interface BackupSchedule {
+  bucketId: string
+  /** 0: none. */
+  everyHours: number
+  keep: number
+  lastAt: string | null
+}
+
+export interface RestoreResult {
+  restored: number
+  skipped: number
+  failed: { key: string; reason: string }[]
+  bucketId: string
+  bucketName: string
 }
 
 export interface FolderPreview {
-  files: { key: string; etag: string; kind: string }[];
+  files: { key: string; etag: string; kind: string }[]
   /** Files in it, counted over the first thousand; `more` when there are others. */
-  count: number;
-  bytes: number;
-  more: boolean;
+  count: number
+  bytes: number
+  more: boolean
 }
 
 export interface KmsKey {
-  id: string;
-  description: string;
-  createdMs: number;
-  enabled: boolean;
+  id: string
+  description: string
+  createdMs: number
+  enabled: boolean
   /** Who may encrypt with it; null: everybody. */
-  owner: string | null;
+  owner: string | null
 }
 export interface RemoteServer {
-  name: string;
-  endpoint: string;
-  region: string;
-  accessKeyId: string;
-  owner: string | null;
-  createdMs: number;
+  name: string
+  endpoint: string
+  region: string
+  accessKeyId: string
+  owner: string | null
+  createdMs: number
 }
 export interface Overview {
-  totals: { buckets: number; objects: number; sizeBytes: number; uploadsThisWeek: number; uploadedBytesThisWeek: number };
-  largest: Bucket[];
-  history: { date: string; bytes: number }[];
+  totals: {
+    buckets: number
+    objects: number
+    sizeBytes: number
+    uploadsThisWeek: number
+    uploadedBytesThisWeek: number
+  }
+  largest: Bucket[]
+  history: { date: string; bytes: number }[]
 }
 export interface Upload {
-  id: string;
-  bucketId: string;
-  key: string;
-  size: number;
-  chunkSize: number;
-  totalChunks: number;
-  received: number[];
-  status: string;
+  id: string
+  bucketId: string
+  key: string
+  size: number
+  chunkSize: number
+  totalChunks: number
+  received: number[]
+  status: string
 }
 
-const bucket = (id: string) => `/buckets/${encodeURIComponent(id)}`;
+export interface UnfinishedUpload extends Upload {
+  bucketName: string
+  receivedBytes: number
+  startedAt: string
+  lastActiveAt: string
+  /** When the pieces already sent are thrown away, if no more arrive. */
+  expiresAt: string
+}
+
+const bucket = (id: string) => `/buckets/${encodeURIComponent(id)}`
 
 export const storageApi = {
   overview: (signal?: AbortSignal) => api.get<Overview>("/overview", signal),
 
   buckets: (signal?: AbortSignal) => api.get<Bucket[]>("/buckets", signal),
-  bucket: (id: string, signal?: AbortSignal) => api.get<Bucket>(bucket(id), signal),
-  createBucket: (input: { name: string; maxSizeGb?: number }) => api.post<Bucket>("/buckets", input),
-  updateBucket: (id: string, input: { maxSizeGb?: number; objectLimit?: number }) => api.patch<Bucket>(bucket(id), input),
-  settings: (id: string, signal?: AbortSignal) => api.get<BucketSettings>(`${bucket(id)}/settings`, signal),
-  changeSettings: (id: string, input: SettingsChange) => api.patch<BucketSettings>(`${bucket(id)}/settings`, input),
-  emptyBucket: (id: string) => api.post<{ started: boolean }>(`${bucket(id)}/empty`),
+  bucket: (id: string, signal?: AbortSignal) =>
+    api.get<Bucket>(bucket(id), signal),
+  createBucket: (input: { name: string; maxSizeGb?: number }) =>
+    api.post<Bucket>("/buckets", input),
+  updateBucket: (
+    id: string,
+    input: { maxSizeGb?: number; objectLimit?: number }
+  ) => api.patch<Bucket>(bucket(id), input),
+  settings: (id: string, signal?: AbortSignal) =>
+    api.get<BucketSettings>(`${bucket(id)}/settings`, signal),
+  changeSettings: (id: string, input: SettingsChange) =>
+    api.patch<BucketSettings>(`${bucket(id)}/settings`, input),
+  emptyBucket: (id: string) =>
+    api.post<{ started: boolean }>(`${bucket(id)}/empty`),
   deleteBucket: (id: string) => api.delete<{ id: string }>(bucket(id)),
 
-  objects: (id: string, params: { prefix?: string; after?: string }, signal?: AbortSignal) =>
-    api.get<ObjectPage>(`${bucket(id)}/objects${query(params)}`, signal),
-  details: (id: string, key: string, signal?: AbortSignal) => api.get<FileDetails>(`${bucket(id)}/objects/details${query({ key })}`, signal),
+  objects: (
+    id: string,
+    params: { prefix?: string; after?: string },
+    signal?: AbortSignal
+  ) => api.get<ObjectPage>(`${bucket(id)}/objects${query(params)}`, signal),
+  details: (id: string, key: string, signal?: AbortSignal) =>
+    api.get<FileDetails>(
+      `${bucket(id)}/objects/details${query({ key })}`,
+      signal
+    ),
   /** A small picture of what a file holds. `v` (its ETag) makes a new address for each version, so browsers may keep it. */
-  thumbnailUrl: (id: string, key: string, etag: string, width: number) => apiUrl(`${bucket(id)}/objects/thumbnail${query({ key, w: width, v: etag })}`),
+  thumbnailUrl: (id: string, key: string, etag: string, width: number) =>
+    apiUrl(
+      `${bucket(id)}/objects/thumbnail${query({ key, w: width, v: etag })}`
+    ),
+  /** Every file below a folder, however deep, with its size: [key, size] pairs, 10,000 a page. */
+  sizes: (id: string, prefix: string, after?: string, signal?: AbortSignal) =>
+    api.get<{ files: [string, number][]; next: string | null }>(
+      `${bucket(id)}/objects/sizes${query({ prefix, after })}`,
+      signal
+    ),
   /** What a bucket's folder, or a folder in it, shows: its newest files that have a picture, and what it holds. */
-  previews: (id: string, prefix: string, signal?: AbortSignal) => api.get<FolderPreview>(`${bucket(id)}/previews${query({ prefix: prefix || undefined })}`, signal),
-  contentUrl: (id: string, key: string, options: { preview?: boolean; versionId?: string } = {}) =>
-    apiUrl(`${bucket(id)}/objects/content${query({ key, ...options })}`),
-  versions: (id: string, key: string, signal?: AbortSignal) => api.get<ObjectVersion[]>(`${bucket(id)}/objects/versions${query({ key })}`, signal),
+  previews: (id: string, prefix: string, signal?: AbortSignal) =>
+    api.get<FolderPreview>(
+      `${bucket(id)}/previews${query({ prefix: prefix || undefined })}`,
+      signal
+    ),
+  contentUrl: (
+    id: string,
+    key: string,
+    options: { preview?: boolean; versionId?: string } = {}
+  ) => apiUrl(`${bucket(id)}/objects/content${query({ key, ...options })}`),
+  versions: (id: string, key: string, signal?: AbortSignal) =>
+    api.get<ObjectVersion[]>(
+      `${bucket(id)}/objects/versions${query({ key })}`,
+      signal
+    ),
   deleted: (id: string, after?: string, signal?: AbortSignal) =>
-    api.get<{ files: DeletedFile[]; next: string | null }>(`${bucket(id)}/objects/deleted${query({ after })}`, signal),
-  restore: (id: string, input: { key: string; versionId: string }) => api.post<{ key: string }>(`${bucket(id)}/objects/restore`, input),
+    api.get<{ files: DeletedFile[]; next: string | null }>(
+      `${bucket(id)}/objects/deleted${query({ after })}`,
+      signal
+    ),
+  restore: (id: string, input: { key: string; versionId: string }) =>
+    api.post<{ key: string }>(`${bucket(id)}/objects/restore`, input),
   /** Deletes one version for good, or without a version the file with everything kept of it. */
-  purge: (id: string, input: { key: string; versionId?: string }) => api.post<{ deleted: number }>(`${bucket(id)}/objects/purge`, input),
-  setStorageClass: (id: string, input: { key: string; storageClass: string }) => api.post<{ key: string }>(`${bucket(id)}/objects/storage-class`, input),
-  unarchive: (id: string, input: { key: string; days: number }) => api.post<{ key: string; fresh: boolean }>(`${bucket(id)}/objects/unarchive`, input),
-  rename: (id: string, input: { key: string; to: string }) => api.post<{ key: string }>(`${bucket(id)}/objects/rename`, input),
-  share: (id: string, key: string, expiresIn: number) => api.post<{ url: string; expiresAt: string }>(`${bucket(id)}/objects/link`, { key, expiresIn }),
+  purge: (id: string, input: { key: string; versionId?: string }) =>
+    api.post<{ deleted: number }>(`${bucket(id)}/objects/purge`, input),
+  setStorageClass: (id: string, input: { key: string; storageClass: string }) =>
+    api.post<{ key: string }>(`${bucket(id)}/objects/storage-class`, input),
+  unarchive: (id: string, input: { key: string; days: number }) =>
+    api.post<{ key: string; fresh: boolean }>(
+      `${bucket(id)}/objects/unarchive`,
+      input
+    ),
+  rename: (id: string, input: { key: string; to: string }) =>
+    api.post<{ key: string }>(`${bucket(id)}/objects/rename`, input),
+  share: (id: string, key: string, expiresIn: number) =>
+    api.post<{ url: string; expiresAt: string }>(`${bucket(id)}/objects/link`, {
+      key,
+      expiresIn,
+    }),
   deleteObjects: (id: string, input: { keys: string[]; folders: string[] }) =>
-    api.post<{ deleted: number; refused: { key: string; message: string }[] }>(`${bucket(id)}/objects/delete`, input),
-  createFolder: (id: string, path: string) => api.post<{ key: string }>(`${bucket(id)}/folders`, { path }),
+    api.post<{ deleted: number; refused: { key: string; message: string }[] }>(
+      `${bucket(id)}/objects/delete`,
+      input
+    ),
+  createFolder: (id: string, path: string) =>
+    api.post<{ key: string }>(`${bucket(id)}/folders`, { path }),
 
-  serverHealth: (signal?: AbortSignal) => api.get<ServerHealth>("/server/health", signal),
-  startIntegrityCheck: () => api.post<{ started: boolean }>("/server/integrity", {}),
+  backups: (bucketId?: string, signal?: AbortSignal) =>
+    api.get<Backup[]>(`/backups${query({ bucketId })}`, signal),
+  backupFiles: (id: string, after?: string, signal?: AbortSignal) =>
+    api.get<{
+      files: { key: string; size: number; modifiedAt: string | null }[]
+      next: string | null
+    }>(`/backups/${encodeURIComponent(id)}/files${query({ after })}`, signal),
+  createBackup: (input: { bucketId: string; label?: string }) =>
+    api.post<Backup>("/backups", input),
+  restoreBackup: (
+    id: string,
+    input: { mode: "missing" | "all"; bucketId?: string; keys?: string[] }
+  ) =>
+    api.post<RestoreResult>(
+      `/backups/${encodeURIComponent(id)}/restore`,
+      input
+    ),
+  deleteBackup: (id: string) =>
+    api.delete<{ deleted: boolean }>(`/backups/${encodeURIComponent(id)}`),
+  backupSchedule: (bucketId: string, signal?: AbortSignal) =>
+    api.get<BackupSchedule>(`${bucket(bucketId)}/backup-schedule`, signal),
+  setBackupSchedule: (
+    bucketId: string,
+    input: { everyHours: number; keep: number }
+  ) => api.patch<BackupSchedule>(`${bucket(bucketId)}/backup-schedule`, input),
+  serverHealth: (signal?: AbortSignal) =>
+    api.get<ServerHealth>("/server/health", signal),
+  startIntegrityCheck: () =>
+    api.post<{ started: boolean }>("/server/integrity", {}),
   kmsKeys: (signal?: AbortSignal) => api.get<KmsKey[]>("/kms-keys", signal),
-  createKmsKey: (input: { id?: string; description?: string; everyone?: boolean }) => api.post<KmsKey>("/kms-keys", input),
-  enableKmsKey: (id: string, enabled: boolean) => api.patch<KmsKey>(`/kms-keys/${encodeURIComponent(id)}`, { enabled }),
-  remotes: (signal?: AbortSignal) => api.get<RemoteServer[]>("/servers", signal),
-  addRemote: (input: { name: string; endpoint: string; region?: string; accessKeyId: string; secretAccessKey: string; everyone?: boolean }) =>
-    api.post<RemoteServer>("/servers", input),
-  removeRemote: (name: string) => api.delete<{ name: string }>(`/servers/${encodeURIComponent(name)}`),
+  createKmsKey: (input: {
+    id?: string
+    description?: string
+    everyone?: boolean
+  }) => api.post<KmsKey>("/kms-keys", input),
+  enableKmsKey: (id: string, enabled: boolean) =>
+    api.patch<KmsKey>(`/kms-keys/${encodeURIComponent(id)}`, { enabled }),
+  remotes: (signal?: AbortSignal) =>
+    api.get<RemoteServer[]>("/servers", signal),
+  addRemote: (input: {
+    name: string
+    endpoint: string
+    region?: string
+    accessKeyId: string
+    secretAccessKey: string
+    everyone?: boolean
+  }) => api.post<RemoteServer>("/servers", input),
+  removeRemote: (name: string) =>
+    api.delete<{ name: string }>(`/servers/${encodeURIComponent(name)}`),
 
-  startUpload: (id: string, input: { key: string; size: number; contentType?: string }) => api.post<Upload>(`${bucket(id)}/uploads`, input),
+  startUpload: (
+    id: string,
+    input: { key: string; size: number; contentType?: string }
+  ) => api.post<Upload>(`${bucket(id)}/uploads`, input),
   upload: (uploadId: string) => api.get<Upload>(`/uploads/${uploadId}`),
-  finishUpload: (uploadId: string) => api.post<Upload>(`/uploads/${uploadId}/complete`),
-  cancelUpload: (uploadId: string) => api.delete<{ cancelled: boolean }>(`/uploads/${uploadId}`),
-};
+  finishUpload: (uploadId: string) =>
+    api.post<Upload>(`/uploads/${uploadId}/complete`),
+  /** Uploads started and not finished, on any device: sending the same file to the same place carries on with one. */
+  unfinishedUploads: (signal?: AbortSignal) =>
+    api.get<UnfinishedUpload[]>("/uploads", signal),
+  cancelUpload: (uploadId: string) =>
+    api.delete<{ cancelled: boolean }>(`/uploads/${uploadId}`),
+}

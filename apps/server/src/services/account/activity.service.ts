@@ -12,7 +12,7 @@ export type Action =
     | 'bucket.create' | 'bucket.update' | 'bucket.empty' | 'bucket.delete'
     | 'object.upload' | 'object.download' | 'object.share' | 'object.delete' | 'object.rename' | 'object.restore' | 'object.purge' | 'folder.create'
     | 'object.storage-class' | 'object.unarchive' | 'kms.create' | 'kms.update' | 'remote.create' | 'remote.delete'
-    | 'key.create' | 'key.revoke';
+    | 'key.create' | 'key.revoke' | 'backup.create' | 'backup.restore' | 'backup.delete';
 
 export interface ActivityQuery {
     page: number;

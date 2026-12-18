@@ -12,16 +12,11 @@ import { useAddRemote, useCreateKmsKey, useEnableKmsKey, useKmsKeys, useRemotes,
 import { formatDateTime } from "@/lib/format";
 
 /**
- * KMS keys, and other S3 servers to copy buckets to. Changing keys is for the people who run this server; the server
- * says no to anyone else, and the message is shown.
+ * KMS keys. Changing them is for the people who run this server; the server says no to anyone else, and the message is
+ * shown. The other servers buckets replicate to are on the Replication page.
  */
 export function ServerSettings() {
-  return (
-    <>
-      <KmsKeys />
-      <Remotes />
-    </>
-  );
+  return <KmsKeys />;
 }
 
 function KmsKeys() {
@@ -96,7 +91,8 @@ function KmsKeys() {
   );
 }
 
-function Remotes() {
+/** Other S3 servers buckets can replicate to. */
+export function Remotes() {
   const remotes = useRemotes();
   const add = useAddRemote();
   const remove = useRemoveRemote();

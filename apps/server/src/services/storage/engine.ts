@@ -583,6 +583,17 @@ export const engine = {
     },
 
     /** A new name for a file, at once whatever its size. */
+    /** A copy of a file in another bucket or under another name, made by the engine: the bytes do not pass through here. */
+    async copy(from: { bucket: string; key: string; versionId?: string }, to: { bucket: string; key: string }): Promise<void> {
+        const source = `${from.bucket}/${from.key.split('/').map(encodeURIComponent).join('/')}${from.versionId ? `?versionId=${encodeURIComponent(from.versionId)}` : ''}`;
+        try {
+            await call('copy', () => s3.send(new CopyObjectCommand({ Bucket: to.bucket, Key: to.key, CopySource: source, MetadataDirective: 'COPY' })));
+        } catch (error) {
+            if (statusOf(error) === 404) throw notFound('File');
+            throw error;
+        }
+    },
+
     async rename(bucket: string, key: string, to: string): Promise<void> {
         try {
             await call('rename', () => s3.send(new RenameObjectCommand({ Bucket: bucket, Key: to, RenameSource: `${bucket}/${key.split('/').map(encodeURIComponent).join('/')}` })));

@@ -29,6 +29,11 @@ export class ObjectController {
         res.json(createSuccessResponse(await ObjectService.list(req.user!.id, param(req, 'bucketId'), query)));
     };
 
+    static sizes = async (req: Request, res: Response) => {
+        const query = await checkQuery<{ prefix?: string; after?: string }>(req, { prefix: 'optional|string|max:1024', after: 'optional|string|max:1100' });
+        res.json(createSuccessResponse(await ObjectService.sizes(req.user!.id, param(req, 'bucketId'), query)));
+    };
+
     static details = async (req: Request, res: Response) => {
         const { key } = await checkQuery<{ key: string }>(req, { key: 'required|string|max:1024' });
         res.json(createSuccessResponse(await ObjectService.details(req.user!.id, param(req, 'bucketId'), key)));

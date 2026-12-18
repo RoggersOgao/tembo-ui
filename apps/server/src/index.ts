@@ -1,4 +1,5 @@
 import cors from 'cors';
+import { BackupService } from './services/storage/backup.service';
 import express from 'express';
 import helmet from 'helmet';
 import http from 'http';
@@ -310,6 +311,7 @@ async function startServer(): Promise<void> {
   // Start listening first, then initialize Socket.IO so it attaches to a live server
   await new Promise<void>((resolve) => {
     server.listen(PORT, () => {
+      BackupService.startScheduler();
       const env = process.env.NODE_ENV ?? 'development';
       const status = emailTransporter.isInitialized() ? 'ready' : 'disabled';
 

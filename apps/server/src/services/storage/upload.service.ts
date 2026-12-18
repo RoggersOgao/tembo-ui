@@ -47,6 +47,16 @@ export class UploadService {
         const bucket = await BucketService.own(userId, bucketId);
         BucketService.assertRoom(bucket, input.size);
 
+        // The same file into the same place, started before and not finished: carry on with it, from the pieces it has
+        const open = await db.upload.findFirst({
+            where: { userId, bucketId, key, size: input.size, status: 'UPLOADING', chunk_size: CHUNK },
+            orderBy: { last_heartbeat: 'desc' },
+        });
+        if (open) {
+            const touched = await db.upload.update({ where: { id: open.id }, data: { last_heartbeat: new Date() } });
+            return view(touched);
+        }
+
         const contentType = input.contentType || 'application/octet-stream';
         const uploadId = await BucketService.inEngine(bucket, () => engine.startUpload(bucket.name, key, contentType));
         const upload = await db.upload.create({
@@ -90,6 +100,22 @@ export class UploadService {
             FROM merged m WHERE u.id = m.id`;
     }
 
+    /**
+     * A file no bigger than one piece, in one request: no upload to open and close, so a folder of many small files goes
+     * up in a third of the trips.
+     */
+    static async whole(userId: string, bucketId: string, input: { key: string; contentType?: string }, body: Buffer) {
+        const key = ObjectService.checkKey(input.key);
+        if (key.endsWith('/')) throw badRequest('A file name cannot end in a slash', 'key');
+        if (body.length > CHUNK) throw badRequest(`Files over ${CHUNK} bytes go up in pieces`);
+        const bucket = await BucketService.own(userId, bucketId);
+        BucketService.assertRoom(bucket, body.length);
+        const contentType = input.contentType || 'application/octet-stream';
+        const etag = await BucketService.inEngine(bucket, () => engine.put(bucket.name, key, body, contentType));
+        await BucketService.filesChanged(userId, bucketId);
+        return { key, size: body.length, etag, bucketId };
+    }
+
     static async finish(userId: string, id: string) {
         const upload = await this.own(userId, id);
         if (upload.status === 'COMPLETED') return view(upload); // asked twice: the first answer was lost on the way
@@ -121,6 +147,30 @@ export class UploadService {
         const upload = await this.own(userId, id);
         if (upload.status === 'COMPLETED') throw conflict('This file is already uploaded');
         await this.discard(upload);
+    }
+
+    /**
+     * Uploads started and not finished, newest first. Their pieces wait a day after the last one arrived; sending the
+     * same file to the same place carries on from them.
+     */
+    static async unfinished(userId: string) {
+        const rows = await db.upload.findMany({
+            where: { userId, status: 'UPLOADING' },
+            include: { bucket: { select: { name: true } } },
+            orderBy: { last_heartbeat: 'desc' },
+            take: 500,
+        });
+        return rows.map((u) => {
+            const active = u.last_heartbeat ?? u.start_time;
+            return {
+                ...view(u),
+                bucketName: u.bucket.name,
+                receivedBytes: Number(u.uploaded),
+                startedAt: u.start_time.toISOString(),
+                lastActiveAt: active.toISOString(),
+                expiresAt: new Date(active.getTime() + 86_400_000).toISOString(),
+            };
+        });
     }
 
     /** Uploads nobody has sent a piece of for a day: their bytes still take up room in the engine. */
