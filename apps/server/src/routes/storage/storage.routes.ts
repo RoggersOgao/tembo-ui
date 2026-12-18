@@ -22,6 +22,7 @@ router.get('/uploads', uploadRateLimit, requireScope('object:write'), route(Uplo
 router.get('/uploads/:uploadId', uploadRateLimit, requireScope('object:write'), route(UploadController.get));
 router.post('/uploads/:uploadId/complete', uploadRateLimit, requireScope('object:write'), route(UploadController.finish));
 router.delete('/uploads/:uploadId', uploadRateLimit, requireScope('object:write'), route(UploadController.cancel));
+router.put('/buckets/:bucketId/files/batch', uploadRateLimit, requireScope('object:write'), express.raw({ type: 'application/octet-stream', limit: CHUNK + 1024 * 1024 }), route(UploadController.batch));
 router.put('/buckets/:bucketId/files', uploadRateLimit, requireScope('object:write'), piece, route(UploadController.whole));
 router.post('/buckets/:bucketId/uploads', uploadRateLimit, requireScope('object:write'), route(UploadController.start));
 
@@ -46,6 +47,7 @@ router.get('/buckets/:bucketId/objects/details', requireScope('object:read'), ro
 router.get('/buckets/:bucketId/objects/versions', requireScope('object:read'), route(ObjectController.versions));
 router.get('/buckets/:bucketId/objects/deleted', requireScope('object:read'), route(ObjectController.deleted));
 router.post('/buckets/:bucketId/objects/restore', requireScope('object:write'), route(ObjectController.restore));
+router.post('/buckets/:bucketId/objects/deleted/empty', requireScope('object:write'), route(ObjectController.emptyDeleted));
 router.post('/buckets/:bucketId/objects/purge', requireScope('object:write'), route(ObjectController.purge));
 router.post('/buckets/:bucketId/objects/storage-class', requireScope('object:write'), route(ObjectController.storageClass));
 router.post('/buckets/:bucketId/objects/unarchive', requireScope('object:write'), route(ObjectController.unarchive));

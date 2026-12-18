@@ -14,6 +14,7 @@ import {
 } from "@/components/data-table/use-data-table"
 import {
   useDeletedFiles,
+  useEmptyDeleted,
   usePurgeVersions,
   useRestoreVersion,
 } from "@/hooks/use-objects"
@@ -46,8 +47,9 @@ export function DeletedFiles({ bucketId }: { bucketId: string }) {
   } = useDeletedFiles(bucketId)
   const { mutate: restore, isPending: restoring } = useRestoreVersion(bucketId)
   const { mutate: purge, isPending: purging } = usePurgeVersions(bucketId)
+  const { mutate: empty, isPending: emptying } = useEmptyDeleted(bucketId)
   const [confirm, confirmDialog] = useConfirm()
-  const busy = restoring || purging
+  const busy = restoring || purging || emptying
   const files = useMemo(
     () => (data?.pages ?? []).flatMap((p) => p.files),
     [data]
@@ -156,8 +158,43 @@ export function DeletedFiles({ bucketId }: { bucketId: string }) {
         onRetry={() => void refetch()}
       />
     )
+  const emptyAll = async () => {
+    const shown = files.length
+    const ok = await confirm({
+      title: "Empty recently deleted?",
+      description: `${hasNextPage ? `All ${shown}+` : shown === 1 ? "The 1" : `All ${shown}`} deleted ${shown === 1 ? "file" : "files"} of this bucket, with every version of ${shown === 1 ? "it" : "them"}, are deleted for good. Files in the bucket now are not touched. This cannot be undone.`,
+      action: "Empty for good",
+      destructive: true,
+    })
+    if (ok)
+      empty(undefined, {
+        onSuccess: (r) =>
+          void toast.add({
+            type: "success",
+            title: r.files
+              ? `${r.files === 1 ? "1 file" : `${r.files} files`} deleted for good`
+              : "Nothing was left to delete",
+          }),
+        onError: (e) => sayFailed("Recently deleted could not be emptied", e),
+      })
+  }
+
   return (
     <>
+      {files.length > 0 && (
+        <div className="flex justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => void emptyAll()}
+            className="text-destructive hover:text-destructive"
+          >
+            <Trash2 aria-hidden="true" />
+            {emptying ? "Emptying…" : "Empty recently deleted"}
+          </Button>
+        </div>
+      )}
       <DataTable
         columns={columns}
         rows={table.pageRows}

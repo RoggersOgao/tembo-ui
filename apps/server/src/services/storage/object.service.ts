@@ -135,6 +135,35 @@ export class ObjectService {
         return { deleted: chosen.length };
     }
 
+    /**
+     * Empties the bucket's recently deleted: every file whose newest version is a deletion loses all its versions, for
+     * good. Files that are there now are not touched, nor their older versions.
+     */
+    static async emptyDeleted(userId: string, bucketId: string) {
+        const bucket = await BucketService.own(userId, bucketId);
+        const doomed: { key: string; versionId: string }[] = [];
+        let files = 0;
+        let marker: VersionMarker | null = null;
+        // A file's versions come together, newest first, though they may run on into the next page
+        let current = null as { key: string; deleted: boolean } | null;
+        do {
+            const page: Awaited<ReturnType<typeof engine.versions>> = await engine.versions(bucket.name, { after: marker ?? undefined });
+            const rows = page.versions.sort((a, b) => Buffer.compare(Buffer.from(a.key), Buffer.from(b.key)) || Number(b.latest) - Number(a.latest) || newestFirst(a, b));
+            for (const v of rows) {
+                if (v.key !== current?.key) {
+                    current = { key: v.key, deleted: v.latest && v.deleted };
+                    if (current.deleted) files++;
+                }
+                if (current.deleted) doomed.push({ key: v.key, versionId: v.versionId });
+            }
+            marker = page.next;
+        } while (marker);
+        const refused = doomed.length ? await engine.remove(bucket.name, doomed) : [];
+        if (doomed.length) await BucketService.filesChanged(userId, bucketId);
+        if (refused.length) throw conflict(`${refused.length} of ${doomed.length} versions could not be deleted: ${refused[0]!.message}`);
+        return { files, versions: doomed.length };
+    }
+
     static async read(userId: string, bucketId: string, key: string, range?: string, versionId?: string) {
         const bucket = await BucketService.own(userId, bucketId);
         return engine.read(bucket.name, key, range, versionId);

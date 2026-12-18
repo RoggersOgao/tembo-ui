@@ -89,6 +89,12 @@ export class ObjectController {
         res.json(createSuccessResponse(done, 'Deleted for good'));
     };
 
+    static emptyDeleted = async (req: Request, res: Response) => {
+        const done = await ObjectService.emptyDeleted(req.user!.id, param(req, 'bucketId'));
+        await ActivityService.record(req, 'object.purge', { type: 'object', name: 'every deleted file', bucketId: param(req, 'bucketId') }, done);
+        res.json(createSuccessResponse(done, 'Recently deleted emptied'));
+    };
+
     static content = async (req: Request, res: Response) => {
         const { key, preview, versionId } = await checkQuery<{ key: string; preview?: boolean; versionId?: string }>(req, {
             key: 'required|string|max:1024',

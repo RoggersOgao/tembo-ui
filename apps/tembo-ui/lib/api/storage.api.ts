@@ -401,6 +401,11 @@ export const storageApi = {
   restore: (id: string, input: { key: string; versionId: string }) =>
     api.post<{ key: string }>(`${bucket(id)}/objects/restore`, input),
   /** Deletes one version for good, or without a version the file with everything kept of it. */
+  /** Every deleted file of a bucket, deleted for good. */
+  emptyDeleted: (id: string) =>
+    api.post<{ files: number; versions: number }>(
+      `${bucket(id)}/objects/deleted/empty`
+    ),
   purge: (id: string, input: { key: string; versionId?: string }) =>
     api.post<{ deleted: number }>(`${bucket(id)}/objects/purge`, input),
   setStorageClass: (id: string, input: { key: string; storageClass: string }) =>

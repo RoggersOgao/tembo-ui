@@ -116,6 +116,35 @@ export class UploadService {
         return { key, size: body.length, etag, bucketId };
     }
 
+    /**
+     * Many small files in one request: the checks, the bucket and the bookkeeping once for all of them. A file that
+     * cannot be stored is said so for itself; the others are stored all the same.
+     */
+    static async batch(userId: string, bucketId: string, files: { key: string; contentType?: string; body: Buffer }[]) {
+        const bucket = await BucketService.own(userId, bucketId);
+        BucketService.assertRoom(bucket, files.reduce((sum, f) => sum + f.body.length, 0));
+        const stored: { key: string; etag: string }[] = [];
+        const failed: { key: string; message: string }[] = [];
+        const queue = [...files];
+        await Promise.all(
+            Array.from({ length: Math.min(8, files.length) }, async () => {
+                for (let f = queue.shift(); f; f = queue.shift()) {
+                    try {
+                        const key = ObjectService.checkKey(f.key);
+                        if (key.endsWith('/')) throw badRequest('A file name cannot end in a slash', 'key');
+                        const file = f;
+                        const etag = await BucketService.inEngine(bucket, () => engine.put(bucket.name, key, file.body, file.contentType || 'application/octet-stream'));
+                        stored.push({ key, etag });
+                    } catch (error) {
+                        failed.push({ key: f.key, message: error instanceof Error ? error.message : 'Could not be stored' });
+                    }
+                }
+            }),
+        );
+        if (stored.length) await BucketService.filesChanged(userId, bucketId);
+        return { stored, failed };
+    }
+
     static async finish(userId: string, id: string) {
         const upload = await this.own(userId, id);
         if (upload.status === 'COMPLETED') return view(upload); // asked twice: the first answer was lost on the way
