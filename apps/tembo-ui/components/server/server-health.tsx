@@ -396,7 +396,11 @@ export function ServerHealthPage() {
         <Tile
           label="Cache hit rate"
           value={zc ? percent(zc.cache.hitRate) : "—"}
-          hint={zc ? `${formatNumber(zc.cache.entries)} entries` : undefined}
+          hint={
+            zc
+              ? `${formatNumber(zc.cache.entries)} files kept in memory`
+              : undefined
+          }
         />
         <Tile
           label="Server memory"
