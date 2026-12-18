@@ -23,6 +23,9 @@ const FILES_AT_ONCE = 5
 const PIECES_AT_ONCE = 3
 /** Files up to this size go up whole, in one request; bigger ones in pieces that can be resumed. */
 const WHOLE_UP_TO = 4 * 1024 * 1024
+/** Small files go up together, this many at most and this much at most, in one request. */
+const BATCH_FILES = 50
+const BATCH_BYTES = 4 * 1024 * 1024
 /** How often the list on screen catches up. Drawing on every event would cost more than the uploads, with thousands. */
 const DRAW_EVERY_MS = 250
 /** The longest wait between tries when the server cannot be reached. */
@@ -124,6 +127,8 @@ interface UploadState {
   remove: (entry: string) => void
   /** Takes the finished and cancelled ones off the list. */
   clear: () => void
+  /** Empties the list: anything still going, paused or failed is cancelled first. */
+  clearAll: () => void
 }
 
 /** What is not for display: the file, how to stop it. */
@@ -138,26 +143,29 @@ const passing = (error: unknown) => {
   return status === 0 || status === 408 || status === 429 || status >= 500
 }
 
-/** Waits `ms`, and then until the browser is online; stops early when `signal` does. */
+/** Waits `ms`, and then until the browser is online (at most `LONGEST_WAIT_MS` more); stops early when `signal` does. */
 function pause(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
+    let longest: ReturnType<typeof setTimeout> | undefined
     const done = () => {
       clearTimeout(timer)
-      window.removeEventListener("online", online)
+      clearTimeout(longest)
+      window.removeEventListener("online", done)
       signal.removeEventListener("abort", done)
       resolve()
     }
-    const online = () => done()
     const timer = setTimeout(() => {
-      if (navigator.onLine) done()
-      else window.addEventListener("online", online, { once: true })
+      if (navigator.onLine) return done()
+      // Back online, or a try anyway: a browser can think it is offline when it is not (some VPNs)
+      window.addEventListener("online", done, { once: true })
+      longest = setTimeout(done, LONGEST_WAIT_MS)
     }, ms)
     signal.addEventListener("abort", done, { once: true })
   })
 }
 
 /** Runs `work` until it succeeds, or fails in a way trying again cannot change. */
-async function persist<T>(
+export async function persist<T>(
   work: () => Promise<T>,
   signal: AbortSignal,
   waiting: (note: string | undefined) => void
@@ -184,7 +192,7 @@ async function persist<T>(
 /** Reads a bucket's files and figures again a moment after the last upload into it, not after every one. */
 const changed = new Set<string>()
 let refreshTimer: ReturnType<typeof setTimeout> | undefined
-function refreshSoon(bucketId: string) {
+export function refreshSoon(bucketId: string) {
   changed.add(bucketId)
   if (refreshTimer) return
   refreshTimer = setTimeout(() => {
@@ -386,16 +394,137 @@ export const useUploadStore = create<UploadState>()((set, get) => {
     draw()
   }
 
+  // Paused or cancelled while it waited: not to be started
+  const startable = (id: string) =>
+    rows.get(id)?.status === "waiting" && jobs.has(id)
+  const small = (id: string) =>
+    !rows.get(id)!.uploadId && jobs.get(id)!.file.size <= WHOLE_UP_TO
+
   const next = () => {
     while (running < FILES_AT_ONCE && waiting.length) {
       const id = waiting.shift()!
-      if (rows.get(id)?.status !== "waiting" || !jobs.has(id)) continue // paused or cancelled while it waited
+      if (!startable(id)) continue
+      // Small files that follow it in the queue, into the same bucket, go with it
+      const batch = [id]
+      if (small(id)) {
+        let bytes = jobs.get(id)!.file.size
+        const bucket = rows.get(id)!.bucketId
+        while (waiting.length && batch.length < BATCH_FILES) {
+          const other = waiting[0]!
+          if (!startable(other)) {
+            waiting.shift()
+            continue
+          }
+          const size = jobs.get(other)!.file.size
+          if (
+            !small(other) ||
+            rows.get(other)!.bucketId !== bucket ||
+            bytes + size > BATCH_BYTES
+          )
+            break
+          batch.push(waiting.shift()!)
+          bytes += size
+        }
+      }
       running++
-      patch(id, { status: "uploading", note: undefined })
-      void run(id).finally(() => {
+      for (const b of batch) patch(b, { status: "uploading", note: undefined })
+      void (batch.length > 1 ? runBatch(batch) : run(id)).finally(() => {
         running--
         next()
       })
+    }
+  }
+
+  /** Small files in one request. One paused or cancelled meanwhile stops the request; the others go back in line. */
+  const runBatch = async (ids: string[]) => {
+    const ready: string[] = []
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          await jobs.get(id)!.file.slice(0, 1).arrayBuffer()
+          ready.push(id)
+        } catch {
+          patch(id, {
+            status: "failed",
+            note: "This file can no longer be read",
+          })
+        }
+      })
+    )
+    if (!ready.length) return
+    // Each file's stop as it is now: pausing puts a fresh one in its place
+    const files = ready.map((id) => ({
+      id,
+      row: rows.get(id)!,
+      job: jobs.get(id)!,
+      stop: jobs.get(id)!.stop.signal,
+    }))
+    const signal = AbortSignal.any(files.map((f) => f.stop))
+    const list = new TextEncoder().encode(
+      JSON.stringify(
+        files.map((f) => ({
+          key: f.row.key,
+          size: f.job.file.size,
+          ...(f.job.file.type && { type: f.job.file.type }),
+        }))
+      )
+    )
+    const length = new Uint8Array(4)
+    new DataView(length.buffer).setUint32(0, list.length)
+    const body = new Blob([length, list, ...files.map((f) => f.job.file)])
+    // Where each file starts in what is sent, to share out the progress
+    const starts: number[] = []
+    let at = 4 + list.length
+    for (const f of files) {
+      starts.push(at)
+      at += f.job.file.size
+    }
+    const progress = (loaded: number) =>
+      files.forEach((f, i) =>
+        patch(f.id, {
+          sent: Math.min(f.job.file.size, Math.max(0, loaded - starts[i]!)),
+        })
+      )
+    const note = (n: string | undefined) =>
+      files.forEach((f) => patch(f.id, { note: n }))
+    try {
+      const result = (await sendPiece(
+        `/buckets/${files[0]!.row.bucketId}/files/batch`,
+        body,
+        signal,
+        progress,
+        note
+      )) as {
+        stored: { key: string }[]
+        failed: { key: string; message: string }[]
+      }
+      const failed = new Map(result.failed.map((f) => [f.key, f.message]))
+      for (const f of files) {
+        const message = failed.get(f.row.key)
+        if (message) patch(f.id, { status: "failed", note: message })
+        else {
+          jobs.delete(f.id)
+          patch(f.id, {
+            status: "done",
+            sent: f.job.file.size,
+            note: undefined,
+          })
+        }
+      }
+      refreshSoon(files[0]!.row.bucketId)
+    } catch (error) {
+      for (const f of files) {
+        if (f.stop.aborted) continue // paused or cancelled: that has seen to it
+        if (signal.aborted) {
+          // Another in the batch was stopped: this one goes again
+          patch(f.id, { status: "waiting", sent: 0, note: undefined })
+          waiting.unshift(f.id)
+        } else
+          patch(f.id, {
+            status: "failed",
+            note: error instanceof Error ? error.message : "The upload stopped",
+          })
+      }
     }
   }
   const queue = (id: string, file: File) => {
@@ -796,6 +925,10 @@ export const useUploadStore = create<UploadState>()((set, get) => {
       }
       drop(ids)
     },
+    clearAll: () => {
+      for (const e of get().entries) get().cancel(e.key)
+      drop([...order])
+    },
     clear: () => {
       // Whole entries only: a folder goes when everything in it is done or cancelled
       const gone: string[] = []
@@ -823,13 +956,14 @@ async function sendPiece(
   signal: AbortSignal,
   onProgress: (bytes: number) => void,
   waiting: (note: string | undefined) => void
-): Promise<void> {
+): Promise<unknown> {
   let renewed = false
-  await persist(
+  return persist(
     async () => {
       try {
-        await put(path, piece, signal, onProgress)
+        const data = await put(path, piece, signal, onProgress)
         onProgress(piece.size)
+        return data
       } catch (error) {
         onProgress(0)
         // A session that only needed renewing: once, then straight on
@@ -840,8 +974,9 @@ async function sendPiece(
           (await renewSession())
         ) {
           renewed = true
-          await put(path, piece, signal, onProgress)
-          return onProgress(piece.size)
+          const data = await put(path, piece, signal, onProgress)
+          onProgress(piece.size)
+          return data
         }
         throw error
       }
@@ -856,7 +991,7 @@ function put(
   piece: Blob,
   signal: AbortSignal,
   onProgress: (bytes: number) => void
-): Promise<void> {
+): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     const abort = () => xhr.abort()
@@ -864,7 +999,16 @@ function put(
     xhr.setRequestHeader("Content-Type", "application/octet-stream")
     xhr.upload.onprogress = (e) => onProgress(e.loaded)
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) return resolve()
+      if (xhr.status >= 200 && xhr.status < 300) {
+        // What the server said back, for those that need it (a batch says which files it stored)
+        try {
+          return resolve(
+            (JSON.parse(xhr.responseText) as { data?: unknown }).data
+          )
+        } catch {
+          return resolve(undefined)
+        }
+      }
       let body: unknown = null
       try {
         body = JSON.parse(xhr.responseText)

@@ -18,11 +18,17 @@ import {
   useObjects,
 } from "@/hooks/use-objects"
 import type { Bucket } from "@/lib/api/storage.api"
-import { fromDrop, type PickedFile } from "@/lib/dropped-files"
+import { type PickedFile } from "@/lib/dropped-files"
+import { ReadingStatus, useDropReader } from "./reading-status"
 import { sayFailed } from "@/lib/fail"
 import { sizesThere, splitByThere } from "@/lib/already-there"
 import { baseName, formatNumber, plural } from "@/lib/format"
+import { useDeleteStore } from "@/stores/delete-store"
 import { useUploadStore } from "@/stores/upload-store"
+
+/** Deletes bigger than this go on in the background, with their progress in the top bar. */
+const BIG_DELETE_COUNT = 50
+const BIG_DELETE_BYTES = 500 * 1024 * 1024
 import {
   entryColumns,
   entryExport,
@@ -61,6 +67,8 @@ export function ObjectBrowser({
     isFetchingNextPage,
   } = useObjects(bucket.id, path)
   const { mutate: remove, isPending: isDeleting } = useDeleteObjects(bucket.id)
+  const startDelete = useDeleteStore((s) => s.start)
+  const { read, readDrop } = useDropReader()
   const [confirm, confirmDialog] = useConfirm()
   const [opened, setOpened] = useState<string | null>(null)
   const [sharing, setSharing] = useState<string | null>(null)
@@ -118,6 +126,33 @@ export function ObjectBrowser({
         destructive: true,
       })
       if (!ok) return
+      // Big ones go on in the background, with their progress in the top bar: a folder, many files, a very big file
+      const bytes = chosen.reduce(
+        (sum, e) => sum + (isFolder(e) ? 0 : e.size),
+        0
+      )
+      if (
+        folders.length ||
+        chosen.length > BIG_DELETE_COUNT ||
+        bytes >= BIG_DELETE_BYTES
+      ) {
+        startDelete(bucket, {
+          keys: chosen.filter((e) => !isFolder(e)).map((e) => e.key),
+          folders: folders.map((e) => e.key),
+          label: one ? one.name : `${chosen.length} items`,
+          folder: !!one && isFolder(one),
+        })
+        toast.add({
+          type: "info",
+          title: one
+            ? `Deleting ${one.name}`
+            : `Deleting ${chosen.length} items`,
+          description: "Follow it at the top of the page.",
+        })
+        setOpened(null)
+        done?.()
+        return
+      }
       remove(
         {
           keys: chosen.filter((e) => !isFolder(e)).map((e) => e.key),
@@ -145,7 +180,7 @@ export function ObjectBrowser({
         }
       )
     },
-    [confirm, remove, keepsVersions]
+    [confirm, remove, keepsVersions, bucket, startDelete]
   )
 
   const act = useCallback(
@@ -227,7 +262,7 @@ export function ObjectBrowser({
     e.preventDefault()
     depth.current = 0
     setDragging(false)
-    fromDrop(e.dataTransfer).then(send, () =>
+    readDrop(e.dataTransfer).then(send, () =>
       sayFailed("Could not read what you dropped", null)
     )
   }
@@ -410,6 +445,13 @@ export function ObjectBrowser({
         </div>
       )}
 
+      {read && (
+        <div className="pointer-events-none absolute -inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary/60 bg-background/90 px-6">
+          <div className="w-full max-w-md">
+            <ReadingStatus read={read} />
+          </div>
+        </div>
+      )}
       {dragging && (
         <div className="border-chart-storage pointer-events-none absolute -inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed bg-background/85">
           <p className="flex items-center gap-2 text-lg font-medium">

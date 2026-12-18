@@ -1,86 +1,135 @@
-"use client";
+"use client"
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { storageApi } from "@/lib/api/storage.api";
-import { bucketKeys, objectKeys, overviewKeys } from "@/lib/query-keys";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { storageApi } from "@/lib/api/storage.api"
+import { bucketKeys, objectKeys, overviewKeys } from "@/lib/query-keys"
 
 /** What is in one folder, a thousand entries at a time. */
 export const useObjects = (bucketId: string, prefix: string) =>
   useInfiniteQuery({
     queryKey: objectKeys.list(bucketId, prefix),
-    queryFn: ({ pageParam, signal }) => storageApi.objects(bucketId, { prefix, after: pageParam }, signal),
+    queryFn: ({ pageParam, signal }) =>
+      storageApi.objects(bucketId, { prefix, after: pageParam }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next ?? undefined,
-  });
+  })
 
 export const useObjectDetails = (bucketId: string, key: string | null) =>
   useQuery({
     queryKey: objectKeys.detail(bucketId, key ?? ""),
     queryFn: ({ signal }) => storageApi.details(bucketId, key!, signal),
     enabled: !!key,
-  });
+  })
 
 export const useVersions = (bucketId: string, key: string, enabled: boolean) =>
-  useQuery({ queryKey: objectKeys.versions(bucketId, key), queryFn: ({ signal }) => storageApi.versions(bucketId, key, signal), enabled });
+  useQuery({
+    queryKey: objectKeys.versions(bucketId, key),
+    queryFn: ({ signal }) => storageApi.versions(bucketId, key, signal),
+    enabled,
+  })
 
 /** Files that were deleted and can be brought back. */
 export const useDeletedFiles = (bucketId: string) =>
   useInfiniteQuery({
     queryKey: objectKeys.deleted(bucketId),
-    queryFn: ({ pageParam, signal }) => storageApi.deleted(bucketId, pageParam, signal),
+    queryFn: ({ pageParam, signal }) =>
+      storageApi.deleted(bucketId, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next ?? undefined,
-  });
+  })
 
-const TEXT_BYTES = 100 * 1024;
+const TEXT_BYTES = 100 * 1024
 /** The beginning of a text file, for the preview. */
-export const useObjectText = (bucketId: string, key: string, enabled: boolean) =>
+export const useObjectText = (
+  bucketId: string,
+  key: string,
+  enabled: boolean
+) =>
   useQuery({
     queryKey: objectKeys.text(bucketId, key),
     enabled,
     queryFn: async ({ signal }) => {
-      const response = await fetch(storageApi.contentUrl(bucketId, key, { preview: true }), { signal, headers: { Range: `bytes=0-${TEXT_BYTES - 1}` } });
-      if (!response.ok) throw new Error("The preview could not be loaded");
-      return response.text();
+      const response = await fetch(
+        storageApi.contentUrl(bucketId, key, { preview: true }),
+        { signal, headers: { Range: `bytes=0-${TEXT_BYTES - 1}` } }
+      )
+      if (!response.ok) throw new Error("The preview could not be loaded")
+      return response.text()
     },
-  });
+  })
 
-function useObjectChange<I, O>(bucketId: string, mutationFn: (input: I) => Promise<O>) {
-  const client = useQueryClient();
+function useObjectChange<I, O>(
+  bucketId: string,
+  mutationFn: (input: I) => Promise<O>
+) {
+  const client = useQueryClient()
   return useMutation({
     mutationFn,
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: objectKeys.bucket(bucketId) });
-      void client.invalidateQueries({ queryKey: bucketKeys.all });
-      void client.invalidateQueries({ queryKey: overviewKeys.all });
+      void client.invalidateQueries({ queryKey: objectKeys.bucket(bucketId) })
+      void client.invalidateQueries({ queryKey: bucketKeys.all })
+      void client.invalidateQueries({ queryKey: overviewKeys.all })
     },
-  });
+  })
 }
-export const useCreateFolder = (bucketId: string) => useObjectChange(bucketId, (path: string) => storageApi.createFolder(bucketId, path));
+export const useCreateFolder = (bucketId: string) =>
+  useObjectChange(bucketId, (path: string) =>
+    storageApi.createFolder(bucketId, path)
+  )
 export const useDeleteObjects = (bucketId: string) =>
-  useObjectChange(bucketId, (input: { keys: string[]; folders: string[] }) => storageApi.deleteObjects(bucketId, input));
+  useObjectChange(bucketId, (input: { keys: string[]; folders: string[] }) =>
+    storageApi.deleteObjects(bucketId, input)
+  )
 
 export const useRestoreVersion = (bucketId: string) =>
-  useObjectChange(bucketId, (input: { key: string; versionId: string }) => storageApi.restore(bucketId, input));
+  useObjectChange(bucketId, (input: { key: string; versionId: string }) =>
+    storageApi.restore(bucketId, input)
+  )
+export const useEmptyDeleted = (bucketId: string) =>
+  useObjectChange(bucketId, () => storageApi.emptyDeleted(bucketId))
 export const usePurgeVersions = (bucketId: string) =>
-  useObjectChange(bucketId, (input: { key: string; versionId?: string }) => storageApi.purge(bucketId, input));
+  useObjectChange(bucketId, (input: { key: string; versionId?: string }) =>
+    storageApi.purge(bucketId, input)
+  )
 
 export const useShareObject = (bucketId: string) =>
-  useMutation({ mutationFn: (input: { key: string; expiresIn: number }) => storageApi.share(bucketId, input.key, input.expiresIn) });
+  useMutation({
+    mutationFn: (input: { key: string; expiresIn: number }) =>
+      storageApi.share(bucketId, input.key, input.expiresIn),
+  })
 
 /**
  * Saves a file. The browser downloads it by itself, with no chance to renew a session on the way, so the file is asked
  * about first: that renews the session if needed, and a file that is gone is an error here and not a saved error page.
  */
-export async function downloadObject(bucketId: string, key: string, versionId?: string): Promise<void> {
-  await (versionId ? storageApi.versions(bucketId, key) : storageApi.details(bucketId, key));
-  const link = document.createElement("a");
-  link.href = storageApi.contentUrl(bucketId, key, { versionId });
-  link.download = "";
-  link.click();
+export async function downloadObject(
+  bucketId: string,
+  key: string,
+  versionId?: string
+): Promise<void> {
+  await (versionId
+    ? storageApi.versions(bucketId, key)
+    : storageApi.details(bucketId, key))
+  const link = document.createElement("a")
+  link.href = storageApi.contentUrl(bucketId, key, { versionId })
+  link.download = ""
+  link.click()
 }
 
 export const useSetStorageClass = (bucketId: string) =>
-  useObjectChange(bucketId, (input: { key: string; storageClass: string }) => storageApi.setStorageClass(bucketId, input));
-export const useUnarchive = (bucketId: string) => useObjectChange(bucketId, (input: { key: string; days: number }) => storageApi.unarchive(bucketId, input));
-export const useRenameObject = (bucketId: string) => useObjectChange(bucketId, (input: { key: string; to: string }) => storageApi.rename(bucketId, input));
+  useObjectChange(bucketId, (input: { key: string; storageClass: string }) =>
+    storageApi.setStorageClass(bucketId, input)
+  )
+export const useUnarchive = (bucketId: string) =>
+  useObjectChange(bucketId, (input: { key: string; days: number }) =>
+    storageApi.unarchive(bucketId, input)
+  )
+export const useRenameObject = (bucketId: string) =>
+  useObjectChange(bucketId, (input: { key: string; to: string }) =>
+    storageApi.rename(bucketId, input)
+  )

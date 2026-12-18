@@ -22,7 +22,8 @@ import {
 import { Checkbox } from "@workspace/ui/components/checkbox"
 import { cn } from "@workspace/ui/lib/utils"
 import { sizesThere, splitByThere } from "@/lib/already-there"
-import { fromDrop, fromPicker, type PickedFile } from "@/lib/dropped-files"
+import { fromPicker, type PickedFile } from "@/lib/dropped-files"
+import { ReadingStatus, useDropReader } from "./reading-status"
 import { sayFailed } from "@/lib/fail"
 import { formatBytes, plural } from "@/lib/format"
 
@@ -86,7 +87,8 @@ function Chooser({
 }) {
   const [picked, setPicked] = useState<PickedFile[]>([])
   const [over, setOver] = useState(false)
-  const [reading, setReading] = useState(false)
+  const { read, readDrop } = useDropReader()
+  const reading = read !== null
   const input = useRef<HTMLInputElement>(null)
   const [skip, setSkip] = useState(true)
   // What the bucket already has where these go, for the list it was found out for
@@ -129,10 +131,9 @@ function Chooser({
     e.preventDefault()
     e.stopPropagation() // not the page's own drop as well
     setOver(false)
-    setReading(true)
-    fromDrop(e.dataTransfer)
-      .then(add, () => sayFailed("Could not read what you dropped", null))
-      .finally(() => setReading(false))
+    readDrop(e.dataTransfer).then(add, () =>
+      sayFailed("Could not read what you dropped", null)
+    )
   }
 
   const bytes = picked.reduce((sum, p) => sum + p.file.size, 0)
@@ -187,22 +188,24 @@ function Chooser({
           over ? "border-primary bg-primary/5" : "border-border bg-muted/40"
         )}
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-background shadow-sm ring-1 ring-border">
-          <FolderUp
-            aria-hidden="true"
-            className="size-5 text-muted-foreground"
-          />
-        </span>
-        <div>
-          <p className="font-medium">
-            {reading
-              ? "Reading what you dropped…"
-              : "Drag files or folders here"}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Folders keep everything inside them, with their own folders.
-          </p>
-        </div>
+        {read ? (
+          <ReadingStatus read={read} />
+        ) : (
+          <>
+            <span className="flex size-12 items-center justify-center rounded-full bg-background shadow-sm ring-1 ring-border">
+              <FolderUp
+                aria-hidden="true"
+                className="size-5 text-muted-foreground"
+              />
+            </span>
+            <div>
+              <p className="font-medium">Drag files or folders here</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Folders keep everything inside them, with their own folders.
+              </p>
+            </div>
+          </>
+        )}
         <Button
           type="button"
           variant="outline"
