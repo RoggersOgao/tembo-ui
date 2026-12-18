@@ -1,268 +1,79 @@
-// services/socket.service.ts
+// sockets/ws-server.ts
+//
+// Live updates to the dashboard. The session is in a cookie the browser's code cannot read, so a page first asks the
+// API for a ticket (a random string, good for one connection within a minute) and connects with that. Every connection
+// joins its owner's room and no other: a client cannot ask to listen to somebody else.
 
-import { Server as SocketIOServer } from "socket.io";
-import { Server as HTTPServer } from "http";
-import jwt from "jsonwebtoken";
+import { randomBytes } from 'crypto';
+import type { Server as HTTPServer } from 'http';
+import { Server as SocketIOServer } from 'socket.io';
 import { logger } from '@repo/logger';
+
+import cacheService from '../cache/cache.service';
+import { socketCorsOptions } from '../config/cors';
+
+/** Events a page can receive. They say what changed, not what it changed to: the page reads that from the API. */
+export interface ServerEvents {
+    /** Usage figures, settings or the list of buckets changed. */
+    'bucket:changed': { bucketId: string };
+    /** Files in a bucket changed. */
+    'objects:changed': { bucketId: string };
+    /** A bucket being emptied. */
+    'bucket:emptying': { bucketId: string; deleted: number; done: boolean; locked?: number; failed?: boolean };
+    notification: { id: string; title: string; message: string; actionUrl: string | null };
+}
+
+const TICKET_SECONDS = 60;
+const ticketKey = (ticket: string) => `socket:ticket:${ticket}`;
+const roomOf = (userId: string) => `user:${userId}`;
 
 let io: SocketIOServer | null = null;
 
-interface ProgressData {
-    step: string;
-    message: string;
-    percent?: number;
-    filename?: string;
-    total?: number;
-    site?: any;
-    deletedSiteId?: string;
-    [key: string]: any;
+export async function createSocketTicket(userId: string): Promise<string> {
+    const ticket = randomBytes(24).toString('base64url');
+    await cacheService.set(ticketKey(ticket), { userId }, TICKET_SECONDS);
+    return ticket;
 }
 
-/**
- * Initialize Socket.IO server
- * Call this once when your HTTP server starts
- */
 export function initializeSocket(httpServer: HTTPServer): SocketIOServer {
-    if (io) {
-        logger.info("[Socket.IO] Already initialized");
-        return io;
-    }
+    if (io) return io;
+    io = new SocketIOServer(httpServer, { cors: socketCorsOptions, pingInterval: 25_000, pingTimeout: 60_000 });
 
-    io = new SocketIOServer(httpServer, {
-        cors: {
-            origin: process.env.FRONTEND_URL || "http://localhost:3000",
-            methods: ["GET", "POST"],
-            credentials: true
-        },
-        // Add ping/pong for connection health
-        pingInterval: 25000,
-        pingTimeout: 60000,
-        // Allow larger payloads if needed
-        maxHttpBufferSize: 1e8 // 100 MB
-    });
-
-    // Middleware for authentication (optional but recommended)
-    io.use((socket, next) => {
+    io.use(async (socket, next) => {
         try {
-            const token = socket.handshake.auth?.token;
-
-            if (!token) {
-                logger.info(`[Socket.IO] Client ${socket.id} connecting without token`);
-                // Allow connection but log it
-                return next();
-            }
-
-            // Verify JWT token if provided
-            const secret = process.env.JWT_SECRET || "your-secret-key";
-            const { verify } = jwt;
-            const decoded = verify(token, secret);
-
-            // Attach user info to socket
-            socket.data.user = decoded;
-            logger.info(`[Socket.IO] Authenticated client ${socket.id}`);
-
+            const ticket = socket.handshake.auth?.ticket;
+            const known = typeof ticket === 'string' ? await cacheService.get<{ userId: string }>(ticketKey(ticket)) : null;
+            if (!known) return next(new Error('unauthorized'));
+            await cacheService.delete(ticketKey(ticket));
+            socket.data.userId = known.userId;
             next();
         } catch (error) {
-            console.error(`[Socket.IO] Authentication error:`, error);
-            // Still allow connection but without user data
-            next();
+            logger.error('[Socket.IO] could not check a ticket', { error: error instanceof Error ? error.message : error });
+            next(new Error('unavailable'));
         }
     });
 
-    io.on("connection", (socket) => {
-        logger.info(`[Socket.IO] Client connected: ${socket.id}`);
-
-        if (socket.data.user) {
-            logger.info(`[Socket.IO] User: ${socket.data.user.userId || socket.data.user.id}`);
-        }
-
-        // Client subscribes to their specific clientId channel
-        socket.on("subscribe", (clientId: string) => {
-            if (!clientId || typeof clientId !== "string") {
-                console.error(`[Socket.IO] Invalid clientId from ${socket.id}`);
-                return;
-            }
-
-            socket.join(clientId);
-            logger.info(`[Socket.IO] Socket ${socket.id} subscribed to client: ${clientId}`);
-
-            // Acknowledge subscription
-            socket.emit("subscribed", { clientId, socketId: socket.id });
-        });
-
-        // Handle unsubscribe
-        socket.on("unsubscribe", (clientId: string) => {
-            socket.leave(clientId);
-            logger.info(`[Socket.IO] Socket ${socket.id} unsubscribed from client: ${clientId}`);
-        });
-
-        // Handle disconnect
-        socket.on("disconnect", (reason) => {
-            logger.info(`[Socket.IO] Client disconnected: ${socket.id}, reason: ${reason}`);
-        });
-
-        // Handle errors
-        socket.on("error", (error) => {
-            console.error(`[Socket.IO] Socket error for ${socket.id}:`, error);
-        });
-
-        // Optional: Handle ping-pong for connection health
-        socket.on("ping", () => {
-            socket.emit("pong");
-        });
+    io.on('connection', (socket) => {
+        void socket.join(roomOf(socket.data.userId));
+        logger.debug('[Socket.IO] connected', { socketId: socket.id, userId: socket.data.userId });
+        socket.on('disconnect', (reason) => logger.debug('[Socket.IO] disconnected', { socketId: socket.id, reason }));
     });
 
-    logger.info("[Socket.IO] Server initialized successfully");
+    logger.info('[Socket.IO] Server initialized successfully');
     return io;
 }
 
-/**
- * Get the Socket.IO instance
- */
-export function getIO(): SocketIOServer {
-    if (!io) {
-        throw new Error("Socket.IO not initialized. Call initializeSocket first.");
-    }
-    return io;
+/** Sends to every open page of one person. Does nothing when nobody is listening. */
+export function emitToUser<E extends keyof ServerEvents>(userId: string, event: E, data: ServerEvents[E]): void {
+    io?.to(roomOf(userId)).emit(event as string, data);
 }
 
-/**
- * Check if Socket.IO is initialized
- */
-export function isInitialized(): boolean {
-    return io !== null;
-}
-
-/**
- * Broadcast progress update to a specific client
- */
-export function broadcastProgress(clientId: string, data: ProgressData): void {
-    try {
-        if (!clientId) {
-            console.error("[Socket.IO] Cannot broadcast: clientId is required");
-            return;
-        }
-
-        const socketIO = getIO();
-
-        // Add timestamp to all progress messages
-        const message: ProgressData = {
-            ...data,
-            timestamp: new Date().toISOString(),
-            clientId
-        };
-
-        // Emit to the specific client room
-        socketIO.to(clientId).emit("progress", message);
-
-        logger.info(`[Socket.IO] Broadcasted to ${clientId}:`, {
-            step: data.step,
-            message: data.message,
-            percent: data.percent
-        });
-    } catch (error) {
-        console.error("[Socket.IO] Error broadcasting progress:", error);
-        // Don't throw - just log the error to prevent breaking the main operation
-    }
-}
-
-/**
- * Broadcast to multiple clients
- */
-export function broadcastToClients(clientIds: string[], data: ProgressData): void {
-    try {
-        const socketIO = getIO();
-
-        const message: ProgressData = {
-            ...data,
-            timestamp: new Date().toISOString()
-        };
-
-        clientIds.forEach(clientId => {
-            if (clientId) {
-                socketIO.to(clientId).emit("progress", message);
-            }
-        });
-
-        logger.info(`[Socket.IO] Broadcasted to ${clientIds.length} clients`);
-    } catch (error) {
-        console.error("[Socket.IO] Error broadcasting to clients:", error);
-    }
-}
-
-/**
- * Broadcast to all connected clients (use sparingly)
- */
-export function broadcastToAll(event: string, data: any): void {
-    try {
-        const socketIO = getIO();
-
-        socketIO.emit(event, {
-            ...data,
-            timestamp: new Date().toISOString()
-        });
-
-        logger.info(`[Socket.IO] Broadcasted to all clients: ${event}`);
-    } catch (error) {
-        console.error("[Socket.IO] Error broadcasting to all:", error);
-    }
-}
-
-/**
- * Get number of connected clients
- */
 export async function getConnectedCount(): Promise<number> {
-    try {
-        const socketIO = getIO();
-        const sockets = await socketIO.fetchSockets();
-        return sockets.length;
-    } catch (error) {
-        console.error("[Socket.IO] Error getting connected count:", error);
-        return 0;
-    }
+    return io ? (await io.fetchSockets()).length : 0;
 }
 
-/**
- * Get clients in a specific room
- */
-export async function getClientsInRoom(room: string): Promise<string[]> {
-    try {
-        const socketIO = getIO();
-        const sockets = await socketIO.in(room).fetchSockets();
-        return sockets.map(socket => socket.id);
-    } catch (error) {
-        console.error(`[Socket.IO] Error getting clients in room ${room}:`, error);
-        return [];
-    }
-}
-
-/**
- * Disconnect a specific client
- */
-export async function disconnectClient(socketId: string): Promise<void> {
-    try {
-        const socketIO = getIO();
-        const socket = socketIO.sockets.sockets.get(socketId);
-
-        if (socket) {
-            socket.disconnect(true);
-            logger.info(`[Socket.IO] Disconnected client: ${socketId}`);
-        } else {
-            logger.info(`[Socket.IO] Client ${socketId} not found`);
-        }
-    } catch (error) {
-        console.error(`[Socket.IO] Error disconnecting client ${socketId}:`, error);
-    }
-}
-
-/**
- * Gracefully close Socket.IO server
- */
 export async function closeSocket(): Promise<void> {
-    if (io) {
-        logger.info("[Socket.IO] Closing server...");
-        await io.close();
-        io = null;
-        logger.info("[Socket.IO] Server closed");
-    }
+    if (!io) return;
+    await io.close();
+    io = null;
 }

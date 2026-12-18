@@ -1,11 +1,9 @@
 import cors from 'cors';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import http from 'http';
-import { fileURLToPath } from 'url';
-import path from 'path';
 
+import { validateConfig } from './config/config';
 import { corsOptions } from './config/cors';
 import { validateEmailConfig } from './config/email.config';
 import {
@@ -18,27 +16,18 @@ import { createExpressMiddleware } from '@repo/request-metadata';
 import cacheService from './cache/cache.service';
 import { emailTransporter } from './services/email-transporter';
 import { closeSocket, getConnectedCount, initializeSocket } from './sockets/ws-server';
+import { analyticsRateLimit } from './middlewares/rate-limit.middleware';
+import { scheduleSweep } from './queues/storage/storage-queue';
 import analyticsWorker from './workers/analytics.worker';
+import storageWorker from './workers/storage.worker';
 
 // ── Route imports ────────────────────────────────────────────────────────────
 
-import adminUserRoutes from './routes/user/new/admn-user.routes';
 import analyticsRoute from './routes/analytics/analytics-route';
 import consentRoute from './routes/analytics/consent-route';
-import emailRoutes from './routes/emails/email.route';
-import uploadsRouter from './routes/s3-upload/upload';
-import userAuthTokens from './routes/user/new/auth-tokens.routes';
-import auditLogRoutes from './routes/user/new/audit-log.routes';
-import sessionRoutes from './routes/user/new/session.routes';
-import securityAlertRoutes from './routes/user/new/securityAlert.routes';
-import trustedDevicesRoutes from './routes/user/new/trusted-device.routes';
-import profileRoutes from './routes/user/new/profile.routes';
-import mfaDeviceRoutes from './routes/user/new/mfa-device.routes';
-import userRoutes from './routes/user/new/user.routes';
-
-// ── ESM-safe __dirname ───────────────────────────────────────────────────────
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import accountRoutes from './routes/account/account.routes';
+import storageRoutes from './routes/storage/storage.routes';
+import internalS3Routes from './routes/internal/s3.routes';
 
 // ── Typed app error ──────────────────────────────────────────────────────────
 // NOTE: Consider moving AppError to a shared @repo/types package for monorepo reuse
@@ -111,24 +100,6 @@ app.use(createRequestLogger({
 }));
 
 /** ─────────────────────────────────────────────────────────────────────────────
- *  Rate limiting
- * ───────────────────────────────────────────────────────────────────────────── */
-const isHealthPath = (req: express.Request) =>
-  req.path === '/health' || req.path === '/health/socket';
-
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 1000,
-  message: { status: 'error', message: 'Too many requests, please try again later.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: isHealthPath,
-});
-
-app.use('/api/', limiter);
-app.use('/ormify-uploads/', limiter);
-
-/** ─────────────────────────────────────────────────────────────────────────────
  *  Health checks (no auth, no rate-limit)
  * ───────────────────────────────────────────────────────────────────────────── */
 app.get('/health', (_req, res) => {
@@ -176,28 +147,16 @@ app.use(createExpressMiddleware({
 
 /** ─────────────────────────────────────────────────────────────────────────────
  *  API routes
- *  NOTE: more-specific analytics paths are registered before generic ones so
- *  Express matches them correctly (batch before event).
+ *  Each router sets its own rate limit, counted per signed-in person.
  * ───────────────────────────────────────────────────────────────────────────── */
 
-app.use('/api/usr/admin', adminUserRoutes);
-app.use('/api/analytics', analyticsRoute);
-app.use('/api/consent', consentRoute);
-app.use('/api/emails', emailRoutes);
-app.use('/api', userRoutes);
-app.use('/api/users/v1', auditLogRoutes);
-app.use('/api/tokens', userAuthTokens);
-app.use('/api/security', securityAlertRoutes);
-app.use('/api/users/v1', sessionRoutes);
-app.use('/api/device', trustedDevicesRoutes);
-app.use('/api/profile', profileRoutes);
-app.use('/api/mfa-device', mfaDeviceRoutes);
-
-/** ─────────────────────────────────────────────────────────────────────────────
- *  Static files — use __dirname so the path is stable regardless of cwd
- * ───────────────────────────────────────────────────────────────────────────── */
-app.use('/temp', express.static(path.join(__dirname, '../../temp')));
-app.use('/uploads', express.static(path.join(__dirname, '../../temp/uploads')));
+app.use('/api/analytics', analyticsRateLimit, analyticsRoute);
+app.use('/api/consent', analyticsRateLimit, consentRoute);
+// Account first: its paths are its own, and the storage router counts requests towards its limits
+app.use('/api/account', accountRoutes);
+app.use('/api', storageRoutes);
+// For the storage engine only, with a token of its own
+app.use('/internal/s3', internalS3Routes);
 
 /** ─────────────────────────────────────────────────────────────────────────────
  *  Root
@@ -300,6 +259,7 @@ function printStartupBanner(): void {
  * ───────────────────────────────────────────────────────────────────────────── */
 async function startServer(): Promise<void> {
   logServiceLifecycle('tembo-api', 'starting');
+  validateConfig();
 
   // Confirm the logger itself is fully wired up (including any
   // CloudWatch/Logtail transports, which attach asynchronously in the
@@ -385,6 +345,10 @@ async function startServer(): Promise<void> {
 
   initializeSocket(server);
   logServiceLifecycle('socket.io', 'started');
+
+  // Counts every bucket now and then every six hours, and clears away abandoned uploads
+  await scheduleSweep();
+  logServiceLifecycle('storage-worker', 'started');
 }
 
 /** ─────────────────────────────────────────────────────────────────────────────
@@ -444,6 +408,11 @@ async function gracefulShutdown(signal: string): Promise<void> {
       logger.warn('Error closing analytics worker', { error: err instanceof Error ? err.message : err }),
     );
     logger.info('Analytics worker closed');
+
+    await storageWorker.close().catch((err) =>
+      logger.warn('Error closing storage worker', { error: err instanceof Error ? err.message : err }),
+    );
+    logger.info('Storage worker closed');
 
     if (emailTransporter.isInitialized() && emailTransporter.close) {
       await emailTransporter.close().catch((err) =>

@@ -4,6 +4,22 @@ import * as React from "react"
 
 import { cn } from "@workspace/ui/lib/utils"
 
+// Double border: a muted band around the card that holds the table. The inner radius is the outer one minus the band,
+// so the gap stays even round the corners.
+function TableFrame({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="table-frame"
+      className="rounded-2xl border bg-muted/60 p-1.5"
+    >
+      <div
+        className={cn("overflow-hidden rounded-[10px] border bg-card", className)}
+        {...props}
+      />
+    </div>
+  )
+}
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
@@ -106,6 +122,7 @@ function TableCaption({
 
 export {
   Table,
+  TableFrame,
   TableHeader,
   TableBody,
   TableFooter,

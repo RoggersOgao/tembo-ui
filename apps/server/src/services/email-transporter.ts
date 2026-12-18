@@ -246,12 +246,9 @@ class EmailTransporter {
             },
         };
 
-        if (!emailConfig.secure && emailConfig.port !== 25) {
-            transportOptions.tls = {
-                ciphers: 'SSLv3',
-                rejectUnauthorized: false,
-            };
-        }
+        // On port 587 the connection starts in the clear and then has to switch to TLS. Without this, a server in
+        // between could strip that step and read the password.
+        if (!emailConfig.secure && emailConfig.port !== 25) transportOptions.requireTLS = true;
 
         return nodemailer.createTransport(transportOptions);
     }

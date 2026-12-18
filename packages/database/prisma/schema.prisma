@@ -625,6 +625,11 @@ model ApiKey {
   keyHash   String @unique @map("key_hash")
   keyPrefix String @map("key_prefix") // First 8 chars for display
 
+  // The same key for S3 clients, which sign with a secret instead of sending it. The secret is kept encrypted, because a
+  // signature can only be checked by somebody who can make the same one. Null on keys made before S3 was turned on.
+  s3AccessKeyId  String? @unique @map("s3_access_key_id")
+  s3SecretCipher String? @map("s3_secret_cipher")
+
   scopes String[] // ["bucket:read", "bucket:write", "object:*", "admin:read"]
 
   expiresAt  DateTime? @map("expires_at")

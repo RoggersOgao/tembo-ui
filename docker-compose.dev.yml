@@ -1,0 +1,25 @@
+# Postgres and Redis for local work: docker compose -f docker-compose.dev.yml up -d
+# The ports are one off the usual ones, so they do not clash with what may already run here.
+name: tembo-dev
+services:
+  db:
+    image: postgis/postgis:17-3.5-alpine # the Prisma schema uses the postgis extension
+    environment:
+      POSTGRES_USER: tembo
+      POSTGRES_PASSWORD: tembo
+      POSTGRES_DB: tembo
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tembo"]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    # Job queues must not lose keys when memory runs short
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: ["redis:/data"]
+volumes:
+  db:
+  redis:
