@@ -34,6 +34,16 @@ export class ObjectService {
         return BucketService.inEngine(bucket, () => engine.list(bucket.name, { ...query, delimiter: true, limit: PAGE }));
     }
 
+    /**
+     * Every file below a folder, however deep, with its size: a page of up to 10,000 at a time. For an upload to leave out
+     * what is already there.
+     */
+    static async sizes(userId: string, bucketId: string, query: { prefix?: string; after?: string }) {
+        const bucket = await BucketService.own(userId, bucketId);
+        const page = await BucketService.inEngine(bucket, () => engine.list(bucket.name, { ...query, delimiter: false, limit: 10_000 }));
+        return { files: page.objects.map((o) => [o.key, o.size] as const), next: page.next };
+    }
+
     static async details(userId: string, bucketId: string, key: string) {
         const bucket = await BucketService.own(userId, bucketId);
         const [head, tags, publicUrl, health] = await Promise.all([

@@ -48,6 +48,9 @@ const view = (b: Row) => ({
 
 const overviewKey = (userId: string) => `overview:${userId}`;
 
+/** The bucket backups are kept in: this server's own, never anybody's to create or see. */
+export const BACKUPS_BUCKET = 'tembo-dashboard-backups';
+
 export class BucketService {
     static async list(userId: string) {
         return (await db.bucket.findMany({ where: { userId }, select: FIELDS, orderBy: { created_at: 'desc' } })).map(view);
@@ -64,6 +67,8 @@ export class BucketService {
 
     static async create(userId: string, input: { name: string; maxSizeGb?: number }) {
         const name = input.name.trim();
+        // The dashboard's own: where backups are kept
+        if (name === BACKUPS_BUCKET) throw conflict('This bucket name is already taken', 'name');
         if (!NAME.test(name) || name.includes('..')) {
             throw badRequest('Use 3 to 63 lowercase letters, numbers, dots and hyphens, starting and ending with a letter or number', 'name');
         }

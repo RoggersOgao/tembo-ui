@@ -17,6 +17,23 @@ export class UploadController {
         res.status(201).json(createSuccessResponse(await UploadService.start(req.user!.id, param(req, 'bucketId'), input)));
     };
 
+    /** A small file whole: PUT /buckets/:bucketId/files?key=…&type=…, the bytes as the body. */
+    static whole = async (req: Request, res: Response) => {
+        // An empty file has no body for the parser to read
+        const body = Buffer.isBuffer(req.body) ? req.body : req.headers['content-length'] === '0' ? Buffer.alloc(0) : null;
+        if (!body) throw badRequest('Send the file as application/octet-stream');
+        const key = typeof req.query.key === 'string' ? req.query.key : '';
+        if (!key || key.length > 1024) throw badRequest('Say which file this is', 'key');
+        const type = typeof req.query.type === 'string' && req.query.type.length <= 200 ? req.query.type : undefined;
+        const file = await UploadService.whole(req.user!.id, param(req, 'bucketId'), { key, contentType: type }, body);
+        await ActivityService.record(req, 'object.upload', { type: 'object', name: file.key, bucketId: file.bucketId }, { size: file.size });
+        res.status(201).json(createSuccessResponse(file, 'Uploaded'));
+    };
+
+    static unfinished = async (req: Request, res: Response) => {
+        res.json(createSuccessResponse(await UploadService.unfinished(req.user!.id)));
+    };
+
     static get = async (req: Request, res: Response) => {
         res.json(createSuccessResponse(await UploadService.get(req.user!.id, param(req, 'uploadId'))));
     };
