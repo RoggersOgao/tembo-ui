@@ -6,7 +6,7 @@ interface SVGRProps {
     desc?: string;
     descId?: string;
 }
-export const TemboLogo = (
+const Logo = (
     {
         title,
         titleId,
@@ -21,6 +21,7 @@ export const TemboLogo = (
         id="Layer_2"
         data-name="Layer 2"
         viewBox="0 0 655.14 220.15"
+        fill="currentColor"
         width="1em"
         height="1em"
         ref={ref}
@@ -42,6 +43,5 @@ export const TemboLogo = (
         </g>
     </svg>
 )
-const ForwardRef = forwardRef(TemboLogo)
-const Memo = memo(ForwardRef)
-export { Memo as ReactComponent }
+export const TemboLogo = memo(forwardRef(Logo))
+export { TemboLogo as ReactComponent }

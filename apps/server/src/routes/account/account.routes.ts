@@ -1,0 +1,26 @@
+import { Router } from 'express';
+
+import { AccountController } from '../../controllers/account/account.controller';
+import { authMiddleware, requireSession } from '../../middlewares/auth.middleware';
+import { createRateLimit, generalRateLimit } from '../../middlewares/rate-limit.middleware';
+import { route } from '../../utils/http-error';
+
+// What belongs to the person and not to a bucket. Access keys cannot reach any of it.
+const router = Router();
+router.use(authMiddleware, requireSession, generalRateLimit);
+
+router.get('/access-keys', route(AccountController.listKeys));
+router.post('/access-keys', createRateLimit, route(AccountController.createKey));
+router.delete('/access-keys/:keyId', route(AccountController.revokeKey));
+
+router.get('/connection', route(AccountController.connection));
+
+router.get('/activity', route(AccountController.activity));
+
+router.get('/notifications', route(AccountController.notifications));
+router.post('/notifications/read-all', route(AccountController.readAllNotifications));
+router.post('/notifications/:notificationId/read', route(AccountController.readNotification));
+
+router.post('/socket-ticket', route(AccountController.socketTicket));
+
+export default router;
