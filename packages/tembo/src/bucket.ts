@@ -348,10 +348,27 @@ export class Bucket {
     try {
       const done = await this.run(() => upload.done(), key);
       return { key, etag: unquote(done.ETag), versionId: done.VersionId };
+    } catch (error) {
+      if (options.signal?.aborted) await this.forget(upload, key);
+      throw error;
     } finally {
       options.signal?.removeEventListener("abort", stop);
       opened?.destroy();
     }
+  }
+
+  /**
+   * Cancels on the server an upload in parts that was stopped. `Upload` from `@aws-sdk/lib-storage` does this after an
+   * error but not after `abort()`: it returns, and the parts it sent stay, taking up room, until a lifecycle rule
+   * removes them. The upload may still be in the middle of being started, so its start is waited for.
+   */
+  private async forget(upload: Upload, key: string): Promise<void> {
+    const started = (upload as unknown as { createMultiPartPromise?: Promise<{ UploadId?: string }> }).createMultiPartPromise;
+    const uploadId = upload.uploadId ?? (await started?.then((r) => r.UploadId, () => undefined));
+    if (!uploadId) return;
+    await this.s3.send(new AbortMultipartUploadCommand({ Bucket: this.name, Key: key, UploadId: uploadId })).catch(() => {
+      // Already gone, or the server cannot be reached: the stop itself is what the caller asked about
+    });
   }
 
   /** Stores everything in a folder of this computer, four files at a time. Returns how many there were. */
@@ -392,8 +409,14 @@ export class Bucket {
   /** What is known about a file, without the file. */
   async info(key: string, options: { versionId?: string; customerKey?: Uint8Array } = {}): Promise<FileInfo> {
     checkKey(key);
-    const head = await this.run(() => this.s3.send(new HeadObjectCommand({ Bucket: this.name, Key: key, VersionId: options.versionId, ...customer(options.customerKey) })), key);
-    return infoOf(key, head);
+    try {
+      const head = await this.run(() => this.s3.send(new HeadObjectCommand({ Bucket: this.name, Key: key, VersionId: options.versionId, ...customer(options.customerKey) })), key);
+      return infoOf(key, head);
+    } catch (error) {
+      // An answer to HEAD has no body, so a missing bucket looks like a missing file: ask which (this throws NoSuchBucket)
+      if (error instanceof TemboError && error.code === "NoSuchKey") await this.run(() => this.s3.send(new HeadBucketCommand({ Bucket: this.name })));
+      throw error;
+    }
   }
 
   /** More than `info`: the parts of a file uploaded in parts, and the checksums its uploader sent. */
@@ -432,10 +455,9 @@ export class Bucket {
       await this.info(key);
       return true;
     } catch (error) {
-      if (!(error instanceof TemboError) || !error.notFound) throw error;
-      // "No such file" and "no such bucket" look the same from here, and only one of them is an answer
-      await this.run(() => this.s3.send(new HeadBucketCommand({ Bucket: this.name })));
-      return false;
+      // info has already told a missing bucket (NoSuchBucket, thrown on) from a missing file
+      if (error instanceof TemboError && error.notFound && error.code !== "NoSuchBucket") return false;
+      throw error;
     }
   }
 

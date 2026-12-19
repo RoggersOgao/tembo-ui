@@ -203,7 +203,7 @@ await bucket.configure({
   public: true, // anyone can open files by their address; nobody can list or change them
   deleteFilesAfterDays: 30, // null: never
   deleteVersionsAfterDays: 7,
-  copyTo: "my-bucket-backup", // every new file is copied there too; "server:bucket" for another server
+  copyTo: "my-bucket-backup", // every new file is copied there too (it must keep versions); "server:bucket" for another server
   moveAfter: { days: 90, storageClass: "GLACIER" },
   cors: [{ origins: ["https://example.com"], methods: ["GET", "PUT"], headers: ["*"] }], // null: the server's rule
   website: { index: "index.html", error: "404.html" }, // served at http://my-bucket.<website domain>/
@@ -246,6 +246,9 @@ await records.lock("2026/invoice-2.pdf", new Date("2033-01-01"), { strict: true 
 await records.hold("2026/contract.pdf", true); // until you turn it off
 ```
 
+A lock protects a version. A bucket with locks keeps versions, so deleting a file by name only hides it behind a new
+version, as in S3; deleting the locked version itself (`{ versionId }`) is what is refused.
+
 ## Errors
 
 Everything throws a `TemboError` with a message that says what to do, and a `code`:
@@ -263,7 +266,8 @@ try {
 
 | Code                    | Means                                                                      |
 | ----------------------- | -------------------------------------------------------------------------- |
-| `NoSuchKey`             | There is no such file or version.                                          |
+| `NoSuchKey`             | There is no such file.                                                     |
+| `NoSuchVersion`         | The file has no version with that ID (`error.notFound` is true for both).  |
 | `NoSuchBucket`          | There is no bucket with that name.                                         |
 | `AccessDenied`          | The key may not do this, the bucket is someone else's, or the file is locked. |
 | `QuotaExceeded`         | The bucket is at its size limit or its limit of files.                     |
