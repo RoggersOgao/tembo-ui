@@ -107,6 +107,7 @@ services:
       TEMBO_CONTROL_TOKEN: ${TEMBO_CONTROL_TOKEN}
       S3_SECRETS_KEY: ${S3_SECRETS_KEY:?S3_SECRETS_KEY is not set - run docker compose with --env-file .env.docker}
       TEMBO_ADMIN_EMAILS: ${TEMBO_ADMIN_EMAILS:-}
+      INTELLISIRN_WEBHOOK_SECRET: ${INTELLISIRN_WEBHOOK_SECRET:-}
       TEMBO_THUMBNAIL_DIR: /app/apps/server/thumbnails
     volumes: ["thumbnails:/app/apps/server/thumbnails"]
     ports: ["127.0.0.1:${API_PORT:-5101}:5001"]

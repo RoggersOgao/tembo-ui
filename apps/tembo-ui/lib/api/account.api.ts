@@ -26,6 +26,14 @@ export interface NewAccessKey {
   secret: string;
   s3: { accessKeyId: string; secretAccessKey: string } | null;
 }
+/** Who is signed in. `admin`: they run this server, so they see its own pages too. */
+export interface Me {
+  id: string;
+  email: string | null;
+  name: string | null;
+  admin: boolean;
+}
+
 export interface Connection {
   apiUrl: string;
   s3: { enabled: boolean; endpoint: string; region: string };
@@ -61,6 +69,7 @@ export const accountApi = {
   keys: (signal?: AbortSignal) => api.get<AccessKey[]>("/account/access-keys", signal),
   createKey: (input: { name: string; scopes: Scope[]; expiresInDays?: number }) => api.post<NewAccessKey>("/account/access-keys", input),
   revokeKey: (id: string) => api.delete<{ id: string }>(`/account/access-keys/${id}`),
+  me: (signal?: AbortSignal) => api.get<Me>("/account/me", signal),
   connection: (signal?: AbortSignal) => api.get<Connection>("/account/connection", signal),
   activity: (params: ActivityQuery, signal?: AbortSignal) => api.page<Activity>(`/account/activity${query({ ...params })}`, signal),
   notifications: (signal?: AbortSignal) => api.get<{ items: Notification[]; unread: number }>("/account/notifications", signal),

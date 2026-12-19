@@ -50,7 +50,7 @@ export function UserMenu() {
             await signOut();
             // A full load, so nothing of this account stays in memory
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-            window.location.assign("/signin");
+            window.location.assign("/signin?reason=signed-out");
           }}
         >
           <LogOut aria-hidden="true" /> Sign out

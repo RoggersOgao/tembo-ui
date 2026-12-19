@@ -19,13 +19,15 @@ import {
 } from "@workspace/ui/components/sidebar";
 import { useBuckets } from "@/hooks/use-buckets";
 import { Logo } from "./logo";
-import { isCurrent, NAV, SETTINGS } from "./nav";
+import { useIsAdmin } from "@/hooks/use-account";
+import { isCurrent, navFor, SETTINGS } from "./nav";
 import { UserMenu } from "./user-menu";
 
 const SHOWN_BUCKETS = 6;
 
 export function AppSidebar() {
   const path = usePathname();
+  const admin = useIsAdmin();
   const { setOpenMobile } = useSidebar();
   const { data: buckets = [] } = useBuckets();
   const close = () => setOpenMobile(false);
@@ -47,7 +49,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
-              {NAV.map(({ href, label, icon: Icon }) => (
+              {navFor(admin).map(({ href, label, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
                   <SidebarMenuButton
                     isActive={isCurrent(href, path)}

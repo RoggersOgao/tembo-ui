@@ -13,6 +13,7 @@ router.get('/access-keys', route(AccountController.listKeys));
 router.post('/access-keys', createRateLimit, route(AccountController.createKey));
 router.delete('/access-keys/:keyId', route(AccountController.revokeKey));
 
+router.get('/me', route(AccountController.me));
 router.get('/connection', route(AccountController.connection));
 
 router.get('/activity', route(AccountController.activity));

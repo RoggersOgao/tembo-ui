@@ -27,6 +27,8 @@ export interface AuthUser {
     /** How the request signed in. A key has `scopes`; a session may do everything. */
     via: 'session' | 'key';
     scopes?: string[];
+    /** The person's role on Intellisirn (`SUPER_ADMIN` for the developer who owns the project). Sessions only. */
+    role?: string;
 }
 
 declare global {
@@ -67,11 +69,11 @@ async function verifySession(token: string): Promise<AuthUser | null> {
     }
     if (!response.ok) return null;
 
-    const body = (await response.json().catch(() => null)) as { data?: { user?: { id?: string; email?: string; name?: string | null } } } | null;
+    const body = (await response.json().catch(() => null)) as { data?: { user?: { id?: string; email?: string; name?: string | null; role?: string } } } | null;
     const person = body?.data?.user;
     if (!person?.id) return null;
 
-    const user: AuthUser = { id: person.id, email: person.email ?? null, name: person.name ?? null, via: 'session' };
+    const user: AuthUser = { id: person.id, email: person.email ?? null, name: person.name ?? null, via: 'session', role: person.role };
     await AccountService.remember(user);
     await cacheService.set(cacheKey, user, CACHE_SECONDS);
     return user;
@@ -103,13 +105,17 @@ export const requireScope =
         sendError(res, new HttpError(ErrorCode.FORBIDDEN, `This access key is missing the "${scope}" permission`));
     };
 
-/** Whether this person runs the server: their email is in TEMBO_ADMIN_EMAILS, and they signed in themselves. */
-export const isAdmin = (user: AuthUser | undefined) => user?.via === 'session' && !!user.email && ENV.TEMBO_ADMIN_EMAILS.includes(user.email.toLowerCase());
+/**
+ * Whether this person runs the server, signed in themselves (never with an access key): a super admin on Intellisirn
+ * (the developer who owns the project is one by default), or an email listed in TEMBO_ADMIN_EMAILS.
+ */
+export const isAdmin = (user: AuthUser | undefined) =>
+    user?.via === 'session' && (user.role === 'SUPER_ADMIN' || (!!user.email && ENV.TEMBO_ADMIN_EMAILS.includes(user.email.toLowerCase())));
 
 /** For what holds for the whole server. */
 export const requireAdmin: RequestHandler = (req, res, next) => {
     if (isAdmin(req.user)) return next();
-    sendError(res, new HttpError(ErrorCode.FORBIDDEN, 'Only the people who run this server can change this (TEMBO_ADMIN_EMAILS).'));
+    sendError(res, new HttpError(ErrorCode.FORBIDDEN, 'Only the people who run this server can change this.'));
 };
 
 /** For what only a person may do, such as making more access keys. */

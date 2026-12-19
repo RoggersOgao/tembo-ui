@@ -62,6 +62,14 @@ needed.
 6. **Sign-in.** In the Intellisirn console, add `https://drive.intellisirn.com` to the project's allowed
    addresses (sign-in redirects and origins). Until then signing in on the new address is refused.
 
+   **Deleted accounts.** Also in the console, under Webhooks, add
+   `https://drive-api.intellisirn.com/webhooks/intellisirn` for the `ACCOUNT_DELETED` event, put the secret it
+   shows in `INTELLISIRN_WEBHOOK_SECRET` in `.env.docker`, and run `docker compose up -d server`. When somebody
+   deletes their account, their buckets, files, backups and keys here are deleted too. Without it they stay.
+
+   **Admins.** You (the developer who owns the Intellisirn project) are a super admin when you sign in with your
+   verified developer email, and super admins see the Server page and KMS keys. `TEMBO_ADMIN_EMAILS` adds more.
+
 7. **Check.** Sign in on `https://drive.intellisirn.com`, upload a file, open it, and download it (that link is
    on `s3.`). The browser console should show no CORS or mixed-content errors, and the Server page should show
    live numbers (the live updates are on `drive-api.`).

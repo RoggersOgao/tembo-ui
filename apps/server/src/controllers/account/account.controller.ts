@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { createPaginatedResponse, createSuccessResponse } from '@intellisirn/api-utils';
 
 import { ENV, s3KeysEnabled } from '../../config/config';
+import { isAdmin } from '../../middlewares/auth.middleware';
 import { AccessKeyService } from '../../services/account/access-key.service';
 import { ActivityService, type ActivityQuery } from '../../services/account/activity.service';
 import { NotificationService } from '../../services/account/notification.service';
@@ -24,6 +25,12 @@ export class AccountController {
         const created = await AccessKeyService.create(req.user!.id, input);
         await ActivityService.record(req, 'key.create', { type: 'key', id: created.key.id, name: created.key.name });
         res.status(201).set('Cache-Control', 'no-store').json(createSuccessResponse(created, 'Access key created'));
+    };
+
+    /** Who is signed in, and whether they run the server: the dashboard shows the server's own pages only to them. */
+    static me = async (req: Request, res: Response) => {
+        const { id, email, name } = req.user!;
+        res.json(createSuccessResponse({ id, email, name, admin: isAdmin(req.user) }));
     };
 
     /** Where programs connect to: shown in the dashboard and filled into its code examples. */
