@@ -61,6 +61,17 @@ services:
       TEMBO_CONTROL_TOKEN: ${TEMBO_CONTROL_TOKEN:?TEMBO_CONTROL_TOKEN is not set - run docker compose with --env-file .env.docker}
       # Encrypts objects on the disk. Keep it safe: without it they cannot be read. Empty: not encrypted.
       TEMBO_ENCRYPTION_KEY: ${TEMBO_ENCRYPTION_KEY:-}
+      # Whose X-Forwarded-Proto and X-Forwarded-For are believed. nginx reaches the engine through Docker's port
+      # forwarding, so requests arrive from the network's gateway: Docker's private ranges, by default. Nothing else
+      # can reach it, as the port is bound to 127.0.0.1. Without it the engine takes every request for plain HTTP:
+      # clients' own encryption keys are refused even over https://, and policies see Docker's address, not theirs.
+      TEMBO_S3_TRUSTED_PROXIES: ${TEMBO_S3_TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}
+      # Signs bucket notifications, so receivers can check them (verifyEvents in the SDK). Empty: unsigned.
+      TEMBO_S3_WEBHOOK_SECRET: ${TEMBO_S3_WEBHOOK_SECRET:-}
+      # Web pages allowed to call the S3 API from a browser, commas between. Empty: any (SDK users' own sites).
+      TEMBO_S3_CORS_ORIGINS: ${TEMBO_S3_CORS_ORIGINS:-}
+      # Buckets served as web sites at <bucket>.<this domain>. Needs wildcard DNS and a wildcard certificate.
+      TEMBO_S3_WEBSITE_DOMAIN: ${TEMBO_S3_WEBSITE_DOMAIN:-}
       RUST_LOG: ${RUST_LOG:-info}
     volumes: ["objects:/data"]
     ports: ["127.0.0.1:${S3_PORT:-9100}:9000"]
