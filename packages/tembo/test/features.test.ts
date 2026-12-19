@@ -96,9 +96,18 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("what S3 has besides files, with a 
     expect(await code(bucket.query("data/sales.csv", "SELECT FROM"))).not.toBe("worked");
   });
 
-  it("keeps a file under the client's own key, which the server does not keep", async () => {
+  it("keeps a file under the client's own key, which the server does not keep", async (ctx) => {
     const key = randomBytes(32);
-    await bucket.upload("secret/note.txt", { text: "only with the key" }, { encryption: { customerKey: key } });
+    try {
+      await bucket.upload("secret/note.txt", { text: "only with the key" }, { encryption: { customerKey: key } });
+    } catch (err) {
+      // Like S3, Tembo refuses a client's key over plain HTTP from another machine (a Tembo in Docker counts as one),
+      // unless TEMBO_S3_SSE_C_OVER_HTTP=1. That is the server doing its job, not a failure of this package.
+      if (err instanceof TemboError && /secure connection/i.test(err.message)) {
+        return ctx.skip("this Tembo takes clients' keys over HTTPS only (TEMBO_S3_SSE_C_OVER_HTTP=1 allows HTTP)");
+      }
+      throw err;
+    }
     expect(await code(bucket.download("secret/note.txt"))).toBe("InvalidRequest");
     expect(await code(bucket.download("secret/note.txt", { customerKey: randomBytes(32) }))).not.toBe("worked");
     expect(await (await bucket.download("secret/note.txt", { customerKey: key })).text()).toBe("only with the key");
@@ -106,7 +115,7 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("what S3 has besides files, with a 
     await bucket.copy("secret/note.txt", "secret/copy.txt", { customerKey: key });
     expect(await (await bucket.download("secret/copy.txt", { customerKey: key })).text()).toBe("only with the key");
     expect(await bucket.query("secret/copy.txt", "SELECT * FROM S3Object s", { format: "csv", header: false, customerKey: key })).toEqual([{ _1: "only with the key" }]);
-    expect(() => bucket.download("secret/note.txt", { customerKey: randomBytes(16) })).rejects.toThrow(/32 bytes/);
+    await expect(bucket.download("secret/note.txt", { customerKey: randomBytes(16) })).rejects.toThrow(/32 bytes/);
   });
 
   it("changes each bucket setting, and leaves the others alone", async () => {

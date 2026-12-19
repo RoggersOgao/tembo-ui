@@ -87,13 +87,17 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     expect(sha(await (await bucket.download("film.mp4")).bytes())).toBe(sha(data));
     await bucket.upload("film-2", Readable.from((function* () { for (let i = 0; i < data.length; i += 100_000) yield data.subarray(i, i + 100_000); })()));
     expect(sha(await (await bucket.download("film-2")).bytes())).toBe(sha(data));
-  });
+  }, 60_000); // two uploads of a large file: past the 5-second default on a busy machine
 
   it("stops when told to, and leaves nothing behind", async () => {
     const stop = new AbortController();
     const upload = bucket.upload("stopped", randomBytes(60 * 1024 * 1024), { signal: stop.signal, onProgress: () => stop.abort() });
     expect(await code(upload)).not.toBe("worked");
     expect(await bucket.exists("stopped")).toBe(false);
+    // The parts sent before the stop go too: lib-storage's Upload leaves them after abort(), so the SDK cancels it
+    const unfinished = [];
+    for await (const u of bucket.unfinishedUploads("stopped")) unfinished.push(u.uploadId);
+    expect(unfinished).toEqual([]);
   });
 
   it("finishes a download whose connection keeps breaking", async () => {
@@ -174,6 +178,8 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     await expect(bucket.download("nothing")).rejects.toThrow(`There is no file "nothing" in ${bucket.name}.`);
     expect(await code(bucket.info("nothing"))).toBe("NoSuchKey");
     expect(await code(tembo.bucket("no-such-bucket-here").exists("a"))).toBe("NoSuchBucket");
+    // info is a HEAD, whose answer has no body to say which one is missing
+    expect(await code(tembo.bucket("no-such-bucket-here").info("a"))).toBe("NoSuchBucket");
     expect(await code(new Tembo({ secretAccessKey: "wrong" }).buckets())).toBe("SignatureDoesNotMatch");
     expect(await code(new Tembo({ endpoint: "http://127.0.0.1:1", retries: 0 }).buckets())).toBe("Unreachable");
     await bucket.upload("once", { text: "1" }, { onlyIfNew: true });
