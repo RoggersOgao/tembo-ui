@@ -61,6 +61,8 @@ ARG DATABASE_URL
 ARG TEMBO_API_URL=http://server:5001
 ENV TEMBO_API_URL=${TEMBO_API_URL} NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
 COPY . .
+# The web image copies public/ below. Git keeps no empty folders, so a fresh checkout may not have it.
+RUN mkdir -p apps/tembo-ui/public
 RUN pnpm install --offline --frozen-lockfile --filter "tembo-ui..."
 # Sign-in (lib/auth.ts) checks its settings as the build loads each route. They are read again when the server
 # starts, so placeholders do here: the real ones come from the environment at run time.
