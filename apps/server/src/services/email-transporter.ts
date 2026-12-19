@@ -1,11 +1,11 @@
 // services/email.transporter.ts
-import nodemailer from 'nodemailer';
+import * as nodemailer from 'nodemailer';
 import { google } from 'googleapis';
 import { emailConfig } from '../config/email.config';
 import SMTPTransport from 'nodemailer/lib/smtp-transport';
 import fs from 'fs/promises';
 import path from 'path';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 interface OAuth2Tokens {
     access_token: string;

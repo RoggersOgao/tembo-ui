@@ -1,12 +1,12 @@
 // services/account/activity.service.ts
 //
 // What happened in an account: who made, changed or removed what, and from where. Written by the controllers after the
-// work is done; the address and browser come from @repo/request-metadata.
+// work is done; the address and browser come from @intellisirn/request-metadata.
 
 import type { Request } from 'express';
 import { db, Prisma } from '@repo/database';
-import { logger } from '@repo/logger';
-import { getMetadata } from '@repo/request-metadata';
+import { logger } from '@intellisirn/logger';
+import { getMetadata } from '@intellisirn/request-metadata';
 
 export type Action =
     | 'bucket.create' | 'bucket.update' | 'bucket.empty' | 'bucket.delete'

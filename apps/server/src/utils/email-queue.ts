@@ -1,5 +1,5 @@
 import { emailConfig } from "../config/email.config";
-import {logger} from '@repo/logger';
+import {logger} from '@intellisirn/logger';
 import { emailTransporter } from "../services/email-transporter";
 
 interface QueuedEmail {

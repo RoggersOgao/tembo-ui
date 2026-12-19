@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { createSuccessResponse } from '@repo/api-utils';
+import { createSuccessResponse } from '@intellisirn/api-utils';
 
 import { isAdmin } from '../../middlewares/auth.middleware';
 import { ActivityService } from '../../services/account/activity.service';

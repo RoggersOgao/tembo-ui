@@ -1,4 +1,4 @@
-import { ApiError, ErrorCode, ValidationError } from "@repo/api-utils";
+import { ApiError, ErrorCode, ValidationError } from "@intellisirn/api-utils";
 
 export const transformValidationErrors = (errors: ValidationError[]): ApiError[] => {
     return errors.map(error => ({

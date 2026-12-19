@@ -4,8 +4,8 @@
 // api-utils error response. Anything else that is thrown is a bug: it is logged and answered with a plain 500.
 
 import type { Request, RequestHandler, Response } from 'express';
-import { createErrorResponse, ErrorCode, getStatusCodeFromResponse } from '@repo/api-utils';
-import { logger } from '@repo/logger';
+import { createErrorResponse, ErrorCode, getStatusCodeFromResponse } from '@intellisirn/api-utils';
+import { logger } from '@intellisirn/logger';
 import { ValidationFailed } from './validate';
 
 export class HttpError extends Error {

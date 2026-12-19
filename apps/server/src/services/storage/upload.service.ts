@@ -5,7 +5,7 @@
 // piece is in, and only then does the file appear in the bucket.
 
 import { db, Prisma, type Upload } from '@repo/database';
-import { ErrorCode } from '@repo/api-utils';
+import { ErrorCode } from '@intellisirn/api-utils';
 
 import { ENV } from '../../config/config';
 import { badRequest, conflict, HttpError, notFound } from '../../utils/http-error';

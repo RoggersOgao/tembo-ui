@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { pipeline } from 'stream/promises';
-import { createSuccessResponse } from '@repo/api-utils';
+import { createSuccessResponse } from '@intellisirn/api-utils';
 
 import { ActivityService } from '../../services/account/activity.service';
 import { STORAGE_CLASSES } from '../../services/storage/engine';

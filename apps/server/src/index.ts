@@ -12,8 +12,8 @@ import {
   createRequestLogger,
   createErrorLogger,
   logServiceLifecycle,
-} from '@repo/logger';
-import { createExpressMiddleware } from '@repo/request-metadata';
+} from '@intellisirn/logger';
+import { createExpressMiddleware } from '@intellisirn/request-metadata';
 import cacheService from './cache/cache.service';
 import { emailTransporter } from './services/email-transporter';
 import { closeSocket, getConnectedCount, initializeSocket } from './sockets/ws-server';

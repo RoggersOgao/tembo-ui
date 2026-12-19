@@ -3,7 +3,7 @@
 // Buckets. The engine knows a bucket's name and its files; who owns it, its limits and its usage figures are here.
 
 import { db, Prisma } from '@repo/database';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 import cacheService from '../../cache/cache.service';
 import { recountBucket } from '../../queues/storage/storage-queue';

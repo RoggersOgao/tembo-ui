@@ -4,7 +4,7 @@
 // itself (password, email, devices, two-factor) is Intellisirn's, and is copied here when the person shows up.
 
 import { db } from '@repo/database';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 export class AccountService {
     static async remember({ id, email, name }: { id: string; email: string | null; name: string | null }): Promise<void> {

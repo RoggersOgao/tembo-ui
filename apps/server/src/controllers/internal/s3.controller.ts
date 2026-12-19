@@ -4,7 +4,7 @@
 // still fits, and what changed. Buckets made with an S3 client are made here, so they are the same buckets as everywhere.
 
 import type { Request, Response } from 'express';
-import { ErrorCode } from '@repo/api-utils';
+import { ErrorCode } from '@intellisirn/api-utils';
 
 import { AccessKeyService } from '../../services/account/access-key.service';
 import { ActivityService } from '../../services/account/activity.service';

@@ -1,0 +1,21 @@
+# The development image for docker-compose.watch.yml: the whole workspace installed, each app run from source with
+# its watcher (next dev, tsx watch). Code is copied in by `docker compose watch`, not mounted, so node_modules stay
+# the container's own.
+
+FROM node:22-bookworm-slim
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable \
+ && apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# Fixes to installed packages, applied as they are installed (package.json, pnpm.patchedDependencies)
+COPY patches ./patches
+RUN pnpm fetch
+COPY . .
+RUN pnpm install --offline --frozen-lockfile
+# The Prisma client, and the workspace packages the apps use built (generating reads no database, only an address)
+RUN DATABASE_URL=postgresql://build@localhost/build pnpm -r --filter "./packages/*" --if-present run build
+ENV NEXT_TELEMETRY_DISABLED=1

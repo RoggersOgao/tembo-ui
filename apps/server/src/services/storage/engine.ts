@@ -52,8 +52,8 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Readable } from 'stream';
-import { ErrorCode } from '@repo/api-utils';
-import { logger } from '@repo/logger';
+import { ErrorCode } from '@intellisirn/api-utils';
+import { logger } from '@intellisirn/logger';
 
 import { ENV } from '../../config/config';
 import { HttpError, notFound } from '../../utils/http-error';

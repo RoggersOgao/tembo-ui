@@ -1,0 +1,140 @@
+# Tembo in containers: the storage engine (../tembo, a checkout next to this one), the API, the dashboard,
+# Postgres and Redis.
+#
+#   cp .env.docker.example .env.docker          (fill it in)
+#   docker compose --env-file .env.docker up -d --build
+#
+# Live development, with code changes copied into the running containers: see docker-compose.watch.yml.
+# Hosting behind nginx at drive.intellisirn.com: docs/DEPLOY.md.
+#
+# Locally, the dashboard is at http://localhost:3100. The ports are not the dev ones (3000, 5001, 9000), so this
+# runs beside `pnpm dev` and `make run`; change them with WEB_PORT, API_PORT and S3_PORT. They are bound to
+# 127.0.0.1 only: on a server, nginx is what the world reaches (Docker publishes ports around the host firewall).
+#
+# Its database, queue, objects and thumbnails live in Docker volumes, apart from any dev ones.
+name: tembo
+
+# Outgoing email (quota warnings). Empty: the warnings only show in the dashboard.
+x-email-env: &email-env
+  EMAIL_SERVICE: ${EMAIL_SERVICE:-}
+  EMAIL_AUTH_METHOD: ${EMAIL_AUTH_METHOD:-}
+  EMAIL_HOST: ${EMAIL_HOST:-}
+  EMAIL_PORT: ${EMAIL_PORT:-}
+  EMAIL_SECURE: ${EMAIL_SECURE:-}
+  EMAIL_USER: ${EMAIL_USER:-}
+  EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
+
+services:
+  db:
+    image: postgis/postgis:17-3.5-alpine # the Prisma schema uses the postgis extension
+    environment:
+      POSTGRES_USER: tembo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tembo}
+      POSTGRES_DB: tembo
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tembo"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # Job queues must not lose keys when memory runs short
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  engine:
+    build: ../tembo
+    image: tembo-engine
+    environment:
+      TEMBO_S3_REGION: ${TEMBO_S3_REGION:-tembo-1}
+      TEMBO_S3_ACCESS_KEY: ${TEMBO_S3_ACCESS_KEY:?TEMBO_S3_ACCESS_KEY is not set - run docker compose with --env-file .env.docker}
+      TEMBO_S3_SECRET_KEY: ${TEMBO_S3_SECRET_KEY:?TEMBO_S3_SECRET_KEY is not set - run docker compose with --env-file .env.docker}
+      TEMBO_CONTROL_URL: http://server:5001/internal/s3
+      TEMBO_CONTROL_TOKEN: ${TEMBO_CONTROL_TOKEN:?TEMBO_CONTROL_TOKEN is not set - run docker compose with --env-file .env.docker}
+      # Encrypts objects on the disk. Keep it safe: without it they cannot be read. Empty: not encrypted.
+      TEMBO_ENCRYPTION_KEY: ${TEMBO_ENCRYPTION_KEY:-}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes: ["objects:/data"]
+    ports: ["127.0.0.1:${S3_PORT:-9100}:9000"]
+    # Docker's default seccomp profile refuses io_uring, so the engine uses ordinary reads and writes. To let it
+    # use io_uring, uncomment this (it turns off the system-call filter for this container):
+    # security_opt: ["seccomp=unconfined"]
+    restart: unless-stopped
+
+  # One-shot: makes the tables match the Prisma schema, then exits. The API waits for it.
+  migrate:
+    build: { context: ., target: server }
+    image: tembo-server
+    working_dir: /app
+    # The schema has no migration files: the tables are made to match it, as in development
+    command: ["pnpm", "--filter", "@repo/database", "db:push"]
+    environment:
+      DATABASE_URL: postgresql://tembo:${POSTGRES_PASSWORD:-tembo}@db:5432/tembo
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  server:
+    image: tembo-server
+    environment:
+      <<: *email-env
+      NODE_ENV: production
+      PORT: "5001"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://tembo:${POSTGRES_PASSWORD:-tembo}@db:5432/tembo
+      REDIS_URL: redis://redis:6379
+      # The addresses browsers use
+      FRONTEND_URL: ${DRIVE_URL:-http://localhost:${WEB_PORT:-3100}}
+      ALLOWED_ORIGINS: ${DRIVE_URL:-http://localhost:${WEB_PORT:-3100}}
+      PUBLIC_API_URL: ${DRIVE_API_URL:-http://localhost:${API_PORT:-5101}}
+      TEMBO_S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_URL:-http://localhost:${S3_PORT:-9100}}
+      # Sign-in
+      INTELLISIRN_AUTH_URL: ${INTELLISIRN_AUTH_URL:?INTELLISIRN_AUTH_URL is not set - run docker compose with --env-file .env.docker}
+      INTELLISIRN_PROJECT_ID: ${INTELLISIRN_PROJECT_ID:?INTELLISIRN_PROJECT_ID is not set - run docker compose with --env-file .env.docker}
+      # The engine, on the compose network
+      TEMBO_S3_ENDPOINT: http://engine:9000
+      TEMBO_S3_REGION: ${TEMBO_S3_REGION:-tembo-1}
+      TEMBO_S3_ACCESS_KEY: ${TEMBO_S3_ACCESS_KEY}
+      TEMBO_S3_SECRET_KEY: ${TEMBO_S3_SECRET_KEY}
+      TEMBO_CONTROL_TOKEN: ${TEMBO_CONTROL_TOKEN}
+      S3_SECRETS_KEY: ${S3_SECRETS_KEY:?S3_SECRETS_KEY is not set - run docker compose with --env-file .env.docker}
+      TEMBO_ADMIN_EMAILS: ${TEMBO_ADMIN_EMAILS:-}
+      TEMBO_THUMBNAIL_DIR: /app/apps/server/thumbnails
+    volumes: ["thumbnails:/app/apps/server/thumbnails"]
+    ports: ["127.0.0.1:${API_PORT:-5101}:5001"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      engine: { condition: service_started }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+      args: { TEMBO_API_URL: "http://server:5001" }
+    image: tembo-web
+    environment:
+      TEMBO_API_URL: http://server:5001
+      INTELLISIRN_AUTH_URL: ${INTELLISIRN_AUTH_URL}
+      INTELLISIRN_CONFIG_URL: ${INTELLISIRN_CONFIG_URL:?INTELLISIRN_CONFIG_URL is not set - run docker compose with --env-file .env.docker}
+      INTELLISIRN_PROJECT_ID: ${INTELLISIRN_PROJECT_ID}
+      INTELLISIRN_API_KEY: ${INTELLISIRN_API_KEY:?INTELLISIRN_API_KEY is not set - run docker compose with --env-file .env.docker}
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:3000"]
+    depends_on:
+      server: { condition: service_started }
+    restart: unless-stopped
+
+volumes:
+  db:
+  redis:
+  objects:
+  thumbnails:

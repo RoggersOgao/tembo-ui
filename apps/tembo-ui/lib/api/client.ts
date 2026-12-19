@@ -1,6 +1,6 @@
 // Every call to the Tembo API goes through here: one place that reads the response envelope, turns a failure into an
 // ApiError, and renews an expired session once before giving up.
-import type { ApiResponse } from "@repo/api-utils";
+import type { ApiResponse } from "@intellisirn/api-utils";
 
 export class ApiError extends Error {
   constructor(
