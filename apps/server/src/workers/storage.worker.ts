@@ -15,6 +15,7 @@ import { NotificationService } from '../services/account/notification.service';
 import { BucketService } from '../services/storage/bucket.service';
 import { engine, type VersionMarker } from '../services/storage/engine';
 import { UploadService } from '../services/storage/upload.service';
+import { eraseAccount } from '../services/account/erase.service';
 import { emitToUser } from '../sockets/ws-server';
 
 const GB = 1024 ** 3;
@@ -129,6 +130,8 @@ const worker = new Worker(
                 return countBucket(job.data);
             case 'empty':
                 return empty(job.data);
+            case 'erase-account':
+                return eraseAccount(job.data.userId);
             case 'sweep':
                 return sweep();
             default:

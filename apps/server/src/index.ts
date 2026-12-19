@@ -29,6 +29,7 @@ import consentRoute from './routes/analytics/consent-route';
 import accountRoutes from './routes/account/account.routes';
 import storageRoutes from './routes/storage/storage.routes';
 import internalS3Routes from './routes/internal/s3.routes';
+import intellisirnWebhooks from './routes/webhooks/intellisirn.routes';
 
 // ── Typed app error ──────────────────────────────────────────────────────────
 // NOTE: Consider moving AppError to a shared @repo/types package for monorepo reuse
@@ -74,6 +75,8 @@ app.options('*', cors(corsOptions));
 /** ─────────────────────────────────────────────────────────────────────────────
  *  Body parsers — keep limits sane; large uploads go through the S3 route
  * ───────────────────────────────────────────────────────────────────────────── */
+// Signed webhooks read the body as it came, before it is parsed
+app.use('/webhooks/intellisirn', intellisirnWebhooks);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

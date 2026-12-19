@@ -14,6 +14,8 @@ export const ENV = {
     // Intellisirn: who is signed in. The server asks it about every new access token (see auth.middleware.ts)
     INTELLISIRN_AUTH_URL: (process.env.INTELLISIRN_AUTH_URL ?? '').replace(/\/+$/, ''),
     INTELLISIRN_PROJECT_ID: process.env.INTELLISIRN_PROJECT_ID ?? '',
+    /** Signs Intellisirn's webhooks (account deleted). Empty: the webhook route is off. */
+    INTELLISIRN_WEBHOOK_SECRET: process.env.INTELLISIRN_WEBHOOK_SECRET ?? '',
 
     // The Tembo storage engine (tembo-s3-server), spoken to over its S3 API
     TEMBO_S3_ENDPOINT: process.env.TEMBO_S3_ENDPOINT ?? 'http://localhost:9000',

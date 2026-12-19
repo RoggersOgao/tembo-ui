@@ -4,6 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { accountApi, type ActivityQuery } from "@/lib/api/account.api";
 import { accountKeys } from "@/lib/query-keys";
 
+export const useMe = () => useQuery({ queryKey: accountKeys.me, queryFn: ({ signal }) => accountApi.me(signal), staleTime: 60_000 });
+/** Whether the person runs this server. False until it is known, so nothing admin-only flashes up first. */
+export const useIsAdmin = () => useMe().data?.admin === true;
+
 export const useAccessKeys = () => useQuery({ queryKey: accountKeys.keys, queryFn: ({ signal }) => accountApi.keys(signal) });
 
 /** Where programs connect to. It changes with the server's settings, so once per visit is enough. */

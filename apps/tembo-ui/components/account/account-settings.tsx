@@ -2,7 +2,8 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { DevicesList, SessionsList, TwoFactorSetup, useAuth } from "@intellisirn/auth-next/client";
+import { DeleteAccount, DevicesList, ExportData, SessionsList, TwoFactorSetup, useAuth } from "@intellisirn/auth-next/client";
+import { useIsAdmin } from "@/hooks/use-account";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-group";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,6 +17,7 @@ const THEMES = [
 
 export function AccountSettings() {
   const { user, refreshUser } = useAuth();
+  const admin = useIsAdmin();
   const { theme = "system", setTheme } = useTheme();
   return (
     <>
@@ -56,7 +58,17 @@ export function AccountSettings() {
         <TwoFactorSetup onEnabled={() => void refreshUser()} />
         <SessionsList />
         <DevicesList />
-        <ServerSettings />
+        <ExportData />
+        {admin && <ServerSettings />}
+        <section aria-labelledby="delete-account-note" className="grid gap-2">
+          <p id="delete-account-note" className="text-sm text-muted-foreground">
+            Deleting your account also deletes everything you keep here: every bucket and file, older versions, backups
+            and access keys. Files under a retention lock stay until the lock runs out. This cannot be undone.
+          </p>
+          {/* A full page load, so nothing of the signed-in session is left in memory */}
+          {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
+          <DeleteAccount onDeleted={() => window.location.assign("/signin?reason=account-deleted")} />
+        </section>
       </div>
     </>
   );

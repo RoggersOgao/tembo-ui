@@ -10,6 +10,8 @@ export interface StorageJobs {
     usage: { bucketId: string };
     /** Delete every file in a bucket, older versions too. */
     empty: { bucketId: string };
+    /** Delete everything a person had here: they deleted their account on Intellisirn. */
+    'erase-account': { userId: string };
     /** Count every bucket, and clear away uploads nobody finished. */
     sweep: Record<string, never>;
 }
@@ -35,3 +37,7 @@ export const emptyBucket = (bucketId: string) =>
     storageQueue.add('empty', { bucketId } satisfies StorageJobs['empty'], { deduplication: { id: `empty-${bucketId}` } });
 
 export const scheduleSweep = () => storageQueue.upsertJobScheduler('sweep', { every: 6 * 60 * 60 * 1000 }, { name: 'sweep', data: {} });
+
+/** One erase per person at a time; retried with the queue's usual backoff if the engine is unavailable. */
+export const eraseAccountLater = (userId: string) =>
+    storageQueue.add('erase-account', { userId } satisfies StorageJobs['erase-account'], { deduplication: { id: `erase-${userId}` }, attempts: 8 });

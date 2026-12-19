@@ -22,6 +22,7 @@ export const backupKeys = {
 export const overviewKeys = { all: ["overview"] as const };
 export const accountKeys = {
   keys: ["access-keys"] as const,
+  me: ["me"] as const,
   connection: ["connection"] as const,
   activity: ["activity"] as const,
   activityList: (params: object) => [...accountKeys.activity, params] as const,
