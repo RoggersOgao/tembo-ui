@@ -9,7 +9,8 @@ import { AnalyticsInitializer, AnalyticsProvider, ConsentBanner } from "@repo/an
 const CONSENT = "/api/consent";
 
 function sessionId(): string {
-  if (typeof sessionStorage === "undefined") return generateSessionId();
+  // A visit only has a session in a browser. Pages built in advance have none, and must not read the clock.
+  if (typeof sessionStorage === "undefined") return "";
   const existing = sessionStorage.getItem(SESSION_STORAGE_KEYS.SESSION_ID);
   if (existing) return existing;
   const fresh = generateSessionId();

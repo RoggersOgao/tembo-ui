@@ -1,5 +1,5 @@
 import rateLimit from 'express-rate-limit';
-import { createErrorResponse, ErrorCode } from '@repo/api-utils';
+import { createErrorResponse, ErrorCode } from '@intellisirn/api-utils';
 
 const limited = (message: string) => createErrorResponse(ErrorCode.TOO_MANY_REQUESTS, { message });
 

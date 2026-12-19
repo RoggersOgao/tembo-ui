@@ -3,7 +3,7 @@
 // The string rules of request-validation.ts, as one call: the checked values, or a 400 that names each wrong field.
 
 import type { Request } from 'express';
-import { createErrorResponse } from '@repo/api-utils';
+import { createErrorResponse } from '@intellisirn/api-utils';
 import { validateRequestBody, validateRequestQuery, type ValidationRules } from '../middlewares/request-validation';
 import { transformValidationErrors } from './transform-validation-errors';
 

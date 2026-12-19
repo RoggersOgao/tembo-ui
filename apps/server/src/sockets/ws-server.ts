@@ -7,7 +7,7 @@
 import { randomBytes } from 'crypto';
 import type { Server as HTTPServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 import cacheService from '../cache/cache.service';
 import { socketCorsOptions } from '../config/cors';

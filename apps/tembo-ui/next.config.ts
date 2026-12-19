@@ -1,7 +1,12 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import { temboApiUrl } from "./lib/env";
 
+// The Docker image (see the Dockerfile) asks for a server with only the files it uses, traced from the repo root
+const standalone = process.env.NEXT_OUTPUT === "standalone";
+
 const nextConfig: NextConfig = {
+  ...(standalone && { output: "standalone", outputFileTracingRoot: path.join(__dirname, "../..") }),
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@workspace/ui"],

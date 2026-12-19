@@ -1,6 +1,6 @@
 import { Worker, Job } from 'bullmq';
 import { db } from '@repo/database';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 import { queueConnection } from '../queues/redis-connection';
 
 /**

@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { createSuccessResponse } from '@repo/api-utils';
+import { createSuccessResponse } from '@intellisirn/api-utils';
 
 import { emptyBucket } from '../../queues/storage/storage-queue';
 import { ActivityService } from '../../services/account/activity.service';

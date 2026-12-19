@@ -2,7 +2,7 @@
 
 import { CorsOptions } from 'cors';
 import { ENV } from './config';
-import {logger} from '@repo/logger';
+import {logger} from '@intellisirn/logger';
 
 /**
  * Parse allowed origins from environment variable

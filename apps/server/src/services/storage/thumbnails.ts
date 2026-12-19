@@ -14,7 +14,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { pipeline } from 'stream/promises';
 import { Transform } from 'stream';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 import { ENV } from '../../config/config';
 import { engine } from './engine';

@@ -1,6 +1,6 @@
 // queues/redis-connection.ts
 import IORedis from 'ioredis';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 export const queueConnection = new IORedis(process.env.REDIS_URL || 'redis://localhost:6379', {
     maxRetriesPerRequest: null, // required by BullMQ

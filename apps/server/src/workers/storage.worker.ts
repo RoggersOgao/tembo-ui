@@ -4,7 +4,7 @@
 
 import { Worker, type Job } from 'bullmq';
 import { db } from '@repo/database';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 import { ENV } from '../config/config';
 import { queueConnection } from '../queues/redis-connection';

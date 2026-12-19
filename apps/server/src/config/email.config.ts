@@ -1,6 +1,6 @@
 // config/email.config.ts
 import { ENV } from './config';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 export const emailConfig = {
     // Service identifier (optional, for logging)

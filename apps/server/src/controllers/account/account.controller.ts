@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { createPaginatedResponse, createSuccessResponse } from '@repo/api-utils';
+import { createPaginatedResponse, createSuccessResponse } from '@intellisirn/api-utils';
 
 import { ENV, s3KeysEnabled } from '../../config/config';
 import { AccessKeyService } from '../../services/account/access-key.service';

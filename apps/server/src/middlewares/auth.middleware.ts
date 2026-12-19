@@ -10,8 +10,8 @@
 //     no more than its scopes say.
 
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import { ErrorCode } from '@repo/api-utils';
-import { logger, updateLogContext } from '@repo/logger';
+import { ErrorCode } from '@intellisirn/api-utils';
+import { logger, updateLogContext } from '@intellisirn/logger';
 
 import cacheService from '../cache/cache.service';
 import { ENV } from '../config/config';

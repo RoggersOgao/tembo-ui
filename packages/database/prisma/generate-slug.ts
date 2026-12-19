@@ -343,7 +343,7 @@ export function generateSlugFromName(
 
   // Convert accented characters to ASCII
   if (keepAccentedChars) {
-    slug = slug.replace(/[^\u0000-\u007F]/g, char => 
+    slug = slug.replace(/[\u0080-\uFFFF]/g, char => 
       ACCENTED_CHAR_MAP[char] || char
     );
   }
@@ -538,7 +538,7 @@ export function createHierarchicalSlug(
   parentSlug?: string,
   options: SlugOptions = {}
 ): string {
-  const { separator = '-', lowercase = true } = options;
+  const { separator = '-' } = options;
   
   const nameSlug = generateSlugFromName(name, options);
   

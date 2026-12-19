@@ -1,6 +1,6 @@
 // utils/validation.util.ts
 
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 import { Request } from 'express';
 import { z, ZodError, ZodSchema } from 'zod';
 
@@ -263,28 +263,23 @@ function createZodSchemaForRule(fieldName: string, rule: ValidationRule): any {
   // Handle type validation - START WITH BASE TYPE
   if (rule.string) {
     schema = z.string({
-      required_error: `${fieldName} is required`,
-      invalid_type_error: `${fieldName} must be a string`
+      error: (issue) => (issue.input === undefined ? `${fieldName} is required` : `${fieldName} must be a string`)
     });
   } else if (rule.number) {
     schema = z.number({
-      required_error: `${fieldName} is required`,
-      invalid_type_error: `${fieldName} must be a number`
+      error: (issue) => (issue.input === undefined ? `${fieldName} is required` : `${fieldName} must be a number`)
     });
   } else if (rule.boolean) {
     schema = z.boolean({
-      required_error: `${fieldName} is required`,
-      invalid_type_error: `${fieldName} must be a boolean`
+      error: (issue) => (issue.input === undefined ? `${fieldName} is required` : `${fieldName} must be a boolean`)
     });
   } else if (rule.array) {
     schema = z.array(z.any(), {
-      required_error: `${fieldName} is required`,
-      invalid_type_error: `${fieldName} must be an array`
+      error: (issue) => (issue.input === undefined ? `${fieldName} is required` : `${fieldName} must be an array`)
     });
   } else if (rule.object) {
     schema = z.object({}, {
-      required_error: `${fieldName} is required`,
-      invalid_type_error: `${fieldName} must be an object`
+      error: (issue) => (issue.input === undefined ? `${fieldName} is required` : `${fieldName} must be an object`)
     }).passthrough();
   } else {
     // Default to any for fields without explicit type
@@ -465,49 +460,50 @@ function createValidationSchema(rules: ValidationRules): ZodSchema {
  * Format Zod error to ValidationError
  */
 function formatZodError(error: ZodError): ValidationError[] {
-  logger.debug('Formatting Zod errors', { errorsCount: error.errors.length });
+  logger.debug('Formatting Zod errors', { errorsCount: error.issues.length });
 
-  return error.errors.map((err) => {
+  return error.issues.map((err) => {
     const field = err.path.join('.') || 'unknown';
     let message = err.message;
 
     // Customize messages for specific error codes
+    // zod 4 names what was found only in its own message; a field's custom message (see buildSchema) is kept
     if (err.code === 'invalid_type') {
-      if (err.received === 'undefined') {
+      if (/received undefined$/.test(err.message)) {
         message = `${field} is required`;
-      } else {
-        message = `${field} must be a ${err.expected}, received ${err.received}`;
+      } else if (err.message.startsWith('Invalid input')) {
+        message = `${field} must be a ${err.expected}`;
       }
     } else if (err.code === 'too_small') {
-      if (err.type === 'string') {
+      if (err.origin === 'string') {
         message = `${field} must be at least ${err.minimum} characters`;
-      } else if (err.type === 'number') {
+      } else if (err.origin === 'number') {
         message = `${field} must be at least ${err.minimum}`;
-      } else if (err.type === 'array') {
+      } else if (err.origin === 'array') {
         message = `${field} must contain at least ${err.minimum} items`;
       }
     } else if (err.code === 'too_big') {
-      if (err.type === 'string') {
+      if (err.origin === 'string') {
         message = `${field} must be at most ${err.maximum} characters`;
-      } else if (err.type === 'number') {
+      } else if (err.origin === 'number') {
         message = `${field} must be at most ${err.maximum}`;
-      } else if (err.type === 'array') {
+      } else if (err.origin === 'array') {
         message = `${field} must contain at most ${err.maximum} items`;
       }
-    } else if (err.code === 'invalid_string') {
-      if (err.validation === 'email') {
+    } else if (err.code === 'invalid_format') {
+      if (err.format === 'email') {
         message = `${field} must be a valid email address`;
-      } else if (err.validation === 'url') {
+      } else if (err.format === 'url') {
         message = `${field} must be a valid URL`;
-      } else if (err.validation === 'uuid') {
+      } else if (err.format === 'uuid') {
         message = `${field} must be a valid UUID`;
-      } else if (err.validation === 'cuid') {
+      } else if (err.format === 'cuid') {
         message = `${field} must be a valid CUID`;
-      } else if (err.validation === 'regex') {
+      } else if (err.format === 'regex') {
         message = `${field} has an invalid format`;
       }
-    } else if (err.code === 'invalid_enum_value') {
-      const options = (err as any).options || [];
+    } else if (err.code === 'invalid_value') {
+      const options = (err as any).values || [];
       message = `${field} must be one of: ${options.join(', ')}`;
     }
 
@@ -558,8 +554,8 @@ export async function validateRequest(
   } catch (error) {
     if (error instanceof ZodError) {
       logger.debug('Validation failed', {
-        errorsCount: error.errors.length,
-        errors: error.errors
+        errorsCount: error.issues.length,
+        errors: error.issues
       });
       return {
         isValid: false,
@@ -660,7 +656,7 @@ export async function validateRequestQuery(
   } catch (error) {
     if (error instanceof ZodError) {
       logger.debug('Query validation failed', {
-        errors: error.errors
+        errors: error.issues
       });
       return {
         isValid: false,

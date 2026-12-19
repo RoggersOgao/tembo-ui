@@ -7,7 +7,7 @@
 
 import { randomBytes } from 'crypto';
 import { db } from '@repo/database';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 import { s3KeysEnabled } from '../../config/config';
 import type { AuthUser } from '../../middlewares/auth.middleware';
 import { hashToken } from '../../utils/hash-token';

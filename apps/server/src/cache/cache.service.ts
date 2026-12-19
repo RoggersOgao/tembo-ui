@@ -1,4 +1,4 @@
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 import { createClient, RedisClientType } from 'redis';
 export interface CacheStats {
   hits: number;
@@ -69,7 +69,7 @@ class CacheService {
 
     this.client.on('error', (err) => {
       if (!this.useInMemory) {
-        logger.error('[-] Redis error:', err.message);
+        logger.error('[-] Redis error', { error: err.message });
       }
       this.isConnected = false;
     });

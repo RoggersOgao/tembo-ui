@@ -47,7 +47,7 @@ export const analyticsEventSchema = z.object({
     type: z.string().min(1, "Event type is required"),
     url: z.string().min(1, "URL is required"),
     element: z.string().optional().nullable(),
-    data: z.record(z.any()).optional().nullable(),
+    data: z.record(z.string(), z.any()).optional().nullable(),
     timestamp: z.string().datetime().optional(),
 });
 

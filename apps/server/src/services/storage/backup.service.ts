@@ -11,7 +11,7 @@
 // bucket that keeps versions keeps the replaced ones as versions).
 
 import { randomUUID } from 'crypto';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 import { badRequest, notFound } from '../../utils/http-error';
 import { BACKUPS_BUCKET, BucketService } from './bucket.service';

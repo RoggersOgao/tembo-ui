@@ -11,7 +11,7 @@ import dotenv from 'dotenv';
 import fs from 'fs/promises';
 import path from 'path';
 import { ENV } from '../config/config';
-import { logger } from '@repo/logger';
+import { logger } from '@intellisirn/logger';
 
 dotenv.config();
 
