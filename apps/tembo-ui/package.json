@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@intellisirn/api-utils": "^3.0.4",
-    "@intellisirn/auth-client": "^0.1.4",
-    "@intellisirn/auth-next": "^0.1.6",
+    "@intellisirn/auth-client": "^0.1.5",
+    "@intellisirn/auth-next": "^0.1.7",
     "@intellisirn/auth-react": "^0.1.7",
     "@intellisirn/auth-ui": "^0.1.7",
     "@repo/analytics": "workspace:*",

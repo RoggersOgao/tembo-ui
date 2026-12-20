@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import { useAuth } from "@intellisirn/auth-next/client";
-import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +27,7 @@ export function UserMenu() {
         render={
           <SidebarMenuButton size="lg" aria-label="Your account">
             <Avatar className="size-8 rounded-lg">
+              {user.image && <AvatarImage src={user.image} alt="" className="rounded-lg" />}
               <AvatarFallback className="rounded-lg">{name.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <span className="grid min-w-0 flex-1 text-left leading-tight">

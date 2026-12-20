@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth, useAuthClient } from "@intellisirn/auth-next/client";
 import { accountApi, type ActivityQuery } from "@/lib/api/account.api";
 import { accountKeys } from "@/lib/query-keys";
 
@@ -44,4 +45,32 @@ export function useReadNotifications() {
     mutationFn: async (id: string | "all") => void (await (id === "all" ? accountApi.readAllNotifications() : accountApi.readNotification(id))),
     onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.notifications }),
   });
+}
+
+/** Kinds and size the auth server takes for a profile picture: checked here too, so nothing is sent only to be refused. */
+export const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
+export const PICTURE_MAX_MB = 5;
+
+/** Problems with a chosen picture, or null when it can be sent. */
+export function pictureProblem(file: File): string | null {
+  if (!(PICTURE_TYPES as readonly string[]).includes(file.type)) return "Choose a PNG, JPG, WebP or GIF picture.";
+  if (file.size > PICTURE_MAX_MB * 1024 * 1024) return `The picture must be at most ${PICTURE_MAX_MB} MB.`;
+  return null;
+}
+
+/** Sends a new profile picture straight to storage, then shows it everywhere the person appears. */
+export function useUploadPicture() {
+  const client = useAuthClient();
+  const { refreshUser } = useAuth();
+  return useMutation({
+    mutationFn: ({ file, onProgress }: { file: File; onProgress?: (done: number) => void }) =>
+      client.uploadFile(file, { purpose: "avatar", onProgress }),
+    onSuccess: () => refreshUser(),
+  });
+}
+
+export function useRemovePicture() {
+  const client = useAuthClient();
+  const { refreshUser } = useAuth();
+  return useMutation({ mutationFn: () => client.removeAvatar(), onSuccess: () => refreshUser() });
 }
