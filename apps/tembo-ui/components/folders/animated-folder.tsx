@@ -6,7 +6,7 @@
 "use client"
 
 import Link from "next/link"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import {
   FileText,
   KeyRound,
@@ -115,6 +115,8 @@ export function AnimatedFolder({
   compact = false,
 }: AnimatedFolderProps) {
   const look = seed ? folderLook(seed, art, accent) : null
+  // Previews that could not be loaded: their sheets show the drawing instead of an empty picture
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
   const colors = look ? ACCENTS[look.accent] : null
   return (
     <article
@@ -148,7 +150,8 @@ export function AnimatedFolder({
 
       {/* sheets */}
       {sheets.map(
-        ({ label, icon: Icon, tint, closed, open, art, pattern, image }) => {
+        ({ label, icon: Icon, tint, closed, open, art, pattern, image: preview }, i) => {
+          const image = preview && !failed.has(preview) ? preview : undefined
           // a pattern from the neighbouring preset, so the sheet is never the same picture as the front
           const sheetArt =
             look && pattern
@@ -160,7 +163,8 @@ export function AnimatedFolder({
           const [ox, oy, or] = open.split(",")
           return (
             <div
-              key={label}
+              // by place: two files of the same name in different folders are two sheets
+              key={i}
               aria-hidden="true"
               className={cn(SHEET, tint)}
               style={
@@ -181,6 +185,7 @@ export function AnimatedFolder({
                   alt=""
                   loading="lazy"
                   decoding="async"
+                  onError={() => setFailed((was) => new Set(was).add(image))}
                   className="pointer-events-none absolute inset-0 z-[1] size-full rounded-xl object-cover"
                 />
               )}
@@ -201,7 +206,7 @@ export function AnimatedFolder({
                 <>
                   <span
                     className={cn(
-                      "relative font-mono text-[11px] font-medium",
+                      "relative max-w-full truncate font-mono text-[11px] font-medium",
                       sheetArt
                         ? "text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.7)]"
                         : "text-slate-700"

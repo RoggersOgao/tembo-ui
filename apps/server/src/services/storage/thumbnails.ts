@@ -8,7 +8,7 @@
 
 import { execFile } from 'child_process';
 import { createHash } from 'crypto';
-import { createWriteStream } from 'fs';
+import { createWriteStream, existsSync } from 'fs';
 import { mkdir, mkdtemp, readdir, rm, stat, unlink, rename, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -29,7 +29,10 @@ const DIR = ENV.TEMBO_THUMBNAIL_DIR || join(tmpdir(), 'tembo-thumbnails');
 const MAX_KEPT = 5_000;
 const LIMIT = { pdf: 64 << 20, office: 32 << 20, text: 4 << 10 } as const;
 const TIMEOUT_MS = { ffmpeg: 20_000, pdftoppm: 20_000, office: 60_000 } as const;
-const FONT = '/usr/share/fonts/TTF/DejaVuSansMono.ttf';
+/** The text pictures' font: where Arch Linux keeps it, then where Debian (the Docker image) does. */
+const FONT =
+    ['/usr/share/fonts/TTF/DejaVuSansMono.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'].find((f) => existsSync(f)) ??
+    '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf';
 /** Changed when pictures are drawn differently, so the ones kept from before are made again. */
 const LOOK = 3;
 

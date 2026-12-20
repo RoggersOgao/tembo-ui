@@ -7,8 +7,10 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable \
  && apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+    ffmpeg poppler-utils fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+# ffmpeg, poppler-utils and the font above draw the previews of files (as the production image does)
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 # Fixes to installed packages, applied as they are installed (package.json, pnpm.patchedDependencies)

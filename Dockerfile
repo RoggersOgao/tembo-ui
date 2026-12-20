@@ -44,6 +44,14 @@ RUN pnpm install --offline --frozen-lockfile --filter "server..." \
 
 FROM node AS server
 ENV NODE_ENV=production PORT=5001
+# What draws the folders' and files' previews (services/storage/thumbnails.ts): ffmpeg for images, videos and text,
+# pdftoppm for PDFs, and the text's font. Office documents also need LibreOffice, which is large: build with
+# --build-arg OFFICE_PREVIEWS=1 to add it; without it they show their drawing instead.
+ARG OFFICE_PREVIEWS=0
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg poppler-utils fonts-dejavu-core \
+ && if [ "$OFFICE_PREVIEWS" = "1" ]; then apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui; fi \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=server-build --chown=node:node /app /app
 # Logs, and thumbnails (a volume in docker-compose.yml, which takes this folder's owner when it is first made)
 RUN mkdir -p apps/server/logs apps/server/thumbnails && chown node:node apps/server/logs apps/server/thumbnails
