@@ -23,11 +23,10 @@ const nextConfig: NextConfig = {
     { source: "/api/analytics/:path*", destination: `${temboApiUrl}/api/analytics/:path*` },
     { source: "/api/consent/:path*", destination: `${temboApiUrl}/api/consent/:path*` },
   ],
-  // Addresses from before the dashboard was at "/"
+  // Old addresses. The overview is at /dashboard; "/" is the landing page.
   redirects: async () => [
-    { source: "/account", destination: "/", permanent: false },
+    { source: "/account", destination: "/dashboard", permanent: false },
     { source: "/account/settings", destination: "/settings", permanent: false },
-    { source: "/dashboard", destination: "/", permanent: false },
   ],
 };
 
