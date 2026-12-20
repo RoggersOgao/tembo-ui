@@ -16,6 +16,6 @@ export const auth = createAuthNext({
   projectId: required("INTELLISIRN_PROJECT_ID"),
   apiKey: required("INTELLISIRN_API_KEY"),
   // Where "Continue with Google" and the other social sign-ins land.
-  afterSignInPath: "/",
+  afterSignInPath: "/dashboard",
 });
 

@@ -37,7 +37,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/" onClick={close} />}> 
+            <SidebarMenuButton size="lg" render={<Link href="/dashboard" onClick={close} />}> 
               <Logo />
               <span className="text-base font-semibold tracking-tight">Tembo</span>
             </SidebarMenuButton>
