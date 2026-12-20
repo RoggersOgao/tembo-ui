@@ -71,7 +71,8 @@ function Shell({ children }: { children: ReactNode }) {
             <Notifications />
           </div>
         </header>
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:px-8 2xl:px-10">
+        {/* As Cloudflare's dashboard does: on a large screen the page keeps a readable width, centred */}
+        <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:px-8">
           {children}
         </div>
       </SidebarInset>

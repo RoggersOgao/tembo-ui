@@ -17,6 +17,13 @@ import { TableToolbar } from "./toolbar";
 import { useDataTable, type FilterDef, type SortDef } from "./use-data-table";
 import { ViewToggle, useViewMode, type ViewMode } from "./view-toggle";
 
+/**
+ * Folders keep a folder's size (12-14rem wide) on any screen: more of them fit on a wide one and the space left over
+ * stays empty, rather than a few folders stretching to fill it. A phone shows one at a time, centred.
+ */
+export const BUCKET_GRID =
+  "grid grid-cols-[repeat(auto-fill,minmax(12rem,14rem))] justify-center gap-4 border-t pt-4 sm:justify-start sm:gap-6"
+
 const FOLDER_SIZES = [8, 12, 24, 48] as const;
 const LIST_SIZES = [10, 20, 30, 50] as const;
 
@@ -149,7 +156,7 @@ export function CollectionView<T extends RowData>({
       </TableToolbar>
 
       {table.total > 0 ? (
-        <div className="grid gap-6 border-t pt-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className={BUCKET_GRID}>
           {table.pageRows.map((row) => (
             <div key={getRowId(row)}>{renderFolder!(row)}</div>
           ))}
