@@ -9,9 +9,9 @@
 import { execFile } from 'child_process';
 import { createHash } from 'crypto';
 import { createWriteStream, existsSync } from 'fs';
-import { mkdir, mkdtemp, readdir, rm, stat, unlink, rename, writeFile } from 'fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, unlink, rename, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { delimiter, join } from 'path';
 import { pipeline } from 'stream/promises';
 import { Transform } from 'stream';
 import { logger } from '@intellisirn/logger';
@@ -35,6 +35,46 @@ const FONT =
     '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf';
 /** Changed when pictures are drawn differently, so the ones kept from before are made again. */
 const LOOK = 3;
+
+/** The programs each kind is made with. A kind whose programs are not all installed has no pictures. */
+const NEEDS: Record<ThumbnailKind, string[]> = {
+    image: ['ffmpeg'],
+    video: ['ffmpeg'],
+    text: ['ffmpeg'],
+    pdf: ['pdftoppm', 'ffmpeg'],
+    office: ['soffice', 'pdftoppm', 'ffmpeg'],
+};
+const installed = (cmd: string) => (process.env.PATH ?? '/usr/bin:/bin').split(delimiter).some((dir) => dir && existsSync(join(dir, cmd)));
+const TOOLS = Object.fromEntries([...new Set(Object.values(NEEDS).flat())].map((cmd) => [cmd, installed(cmd)])) as Record<string, boolean>;
+/** Kept with the pictures: the programs that were installed when the failures beside it were recorded. */
+const TOOLS_FILE = 'tools.json';
+
+/**
+ * Once per start. Logs the programs that are missing, and when the installed ones are not those of the last start, forgets
+ * the files that could not be made: an image server that ran without ffmpeg marked every file it tried as having no
+ * picture, and they kept none after ffmpeg came.
+ */
+let prepared: Promise<void> | null = null;
+function prepare(): Promise<void> {
+    prepared ??= (async () => {
+        const missing = Object.keys(TOOLS).filter((cmd) => !TOOLS[cmd]);
+        if (missing.length > 0) {
+            const without = (Object.keys(NEEDS) as ThumbnailKind[]).filter((kind) => NEEDS[kind].some((cmd) => !TOOLS[cmd]));
+            logger.warn('Some file previews cannot be made: programs are not installed', { missing, without });
+        }
+        await mkdir(DIR, { recursive: true });
+        const now = JSON.stringify(TOOLS);
+        const before = await readFile(join(DIR, TOOLS_FILE), 'utf8').catch(() => null);
+        if (before !== now) {
+            const names = await readdir(DIR).catch(() => [] as string[]);
+            const forgotten = names.filter((n) => n.endsWith('.none'));
+            await Promise.all(forgotten.map((n) => unlink(join(DIR, n)).catch(() => undefined)));
+            await writeFile(join(DIR, TOOLS_FILE), now);
+            if (forgotten.length > 0) logger.info('Previews that could not be made will be tried again: the installed programs changed', { files: forgotten.length });
+        }
+    })().catch((error) => logger.warn('The previews folder could not be prepared', { error: (error as Error).message }));
+    return prepared;
+}
 
 const IMAGE_DEMUXERS = 'image2,png_pipe,jpeg_pipe,webp_pipe,gif,gif_pipe,bmp_pipe,tiff_pipe,qoi_pipe,pam_pipe,ppm_pipe,psd_pipe';
 const VIDEO_DEMUXERS = 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpegts,flv,ogg,asf,mpeg';
@@ -182,7 +222,7 @@ let made = 0;
 
 /** Leaves the newest `MAX_KEPT`. */
 async function prune() {
-    const names = await readdir(DIR).catch(() => [] as string[]);
+    const names = (await readdir(DIR).catch(() => [] as string[])).filter((n) => n !== TOOLS_FILE);
     if (names.length <= MAX_KEPT) return;
     const dated = await Promise.all(names.map(async (n) => ({ n, t: (await stat(join(DIR, n)).catch(() => null))?.mtimeMs ?? 0 })));
     dated.sort((a, b) => a.t - b.t);
@@ -196,6 +236,9 @@ async function prune() {
 export async function thumbnail(bucket: string, key: string, etag: string, contentType: string, askedWidth: number): Promise<string | null> {
     const kind = thumbnailKind(key, contentType);
     if (!kind) return null;
+    await prepare();
+    // Not a failure of this file: nothing is recorded, and it gets its picture once the program is installed
+    if (NEEDS[kind].some((cmd) => !TOOLS[cmd])) return null;
     const width = WIDTHS.find((w) => w >= askedWidth) ?? WIDTHS.at(-1)!;
     const name = createHash('sha256').update(`${LOOK}\0${bucket}\0${key}\0${etag}\0${width}`).digest('hex');
     const path = join(DIR, `${name}.webp`);
