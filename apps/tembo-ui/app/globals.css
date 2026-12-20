@@ -40,3 +40,117 @@
 .dark .code span {
   color: var(--shiki-dark);
 }
+
+/* The landing page (app/(site)) follows the light or dark mode, in neutral greys of its own, as the Intellisirn landing
+   page does: near-black when dark, white when light. */
+.landing {
+  --page: #ffffff;
+  --background: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --sidebar: #f3f4f6;
+  --muted: #f1f2f4;
+  --secondary: #eceef0;
+  --accent: #e8eaed;
+  --border: #dfe2e6;
+  --input: #cfd3d8;
+  --foreground: #08090a;
+  --muted-foreground: #5f646c;
+  --window-shadow: 0 10px 70px rgb(15 23 42 / 0.12);
+}
+
+.dark .landing {
+  --page: #08090a;
+  --background: #08090a;
+  --card: #0f1011;
+  --popover: #0f1011;
+  --sidebar: #0b0c0d;
+  --muted: #141516;
+  --secondary: #1c1d20;
+  --accent: #1c1d20;
+  --border: #23252a;
+  --input: #34363c;
+  --foreground: #f7f8f8;
+  --muted-foreground: #8a8f98;
+  --window-shadow: 0 10px 80px rgb(0 0 0 / 0.8);
+}
+
+/* The main section of the dashboard in the hero: lit along its top edge and casting a wide shadow, so it reads as raised. */
+.landing .landing-raised {
+  --background: #ffffff;
+  --card: #ffffff;
+  --accent: #eceef1;
+  --muted: #f4f5f6;
+  background: #ffffff;
+  box-shadow:
+    -8px 0 30px rgb(15 23 42 / 0.06),
+    -30px 20px 90px rgb(15 23 42 / 0.1);
+}
+
+.dark .landing .landing-raised {
+  --background: #141517;
+  --card: #1c1d20;
+  --accent: #292b2f;
+  --muted: #1f2023;
+  --border: #2e3036;
+  --muted-foreground: #969ba4;
+  background: linear-gradient(180deg, #1c1d1f 0%, #131415 100%);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    -12px 0 40px rgb(0 0 0 / 0.55),
+    -40px 20px 120px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* The panel floating over that section, with a shadow wide enough to lift it off the window. */
+.landing .landing-floating {
+  --card: #f3f4f6;
+  --border: #dcdfe4;
+}
+
+.dark .landing .landing-floating {
+  --card: #222428;
+  --border: #363940;
+}
+
+@media (min-width: 64rem) {
+  .landing .landing-floating {
+    box-shadow:
+      0 8px 24px rgb(15 23 42 / 0.08),
+      0 30px 80px 10px rgb(15 23 42 / 0.16),
+      0 30px 110px rgb(15 23 42 / 0.1);
+  }
+
+  .dark .landing .landing-floating {
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.5),
+      0 8px 24px rgb(0 0 0 / 0.5),
+      0 30px 100px 10px rgb(0 0 0 / 0.85),
+      inset 0 1px 0 rgb(255 255 255 / 0.08);
+  }
+}
+
+/* Scrolling past either end shows the body, so it matches. */
+body:has(.landing) {
+  background: #ffffff;
+}
+.dark body:has(.landing) {
+  background: #08090a;
+}
+
+/* Dotted lines that drift slowly, like a flow of dots. */
+.flow-edge-dotted {
+  animation: flow-edge-dash 18s linear infinite;
+}
+
+@keyframes flow-edge-dash {
+  to {
+    stroke-dashoffset: -200;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-edge-dotted {
+    animation: none;
+  }
+}

@@ -39,7 +39,7 @@ export function renewSession(): Promise<boolean> {
 
 export function toSignIn() {
   const here = window.location.pathname + window.location.search;
-  window.location.assign(here === "/" ? "/signin" : `/signin?next=${encodeURIComponent(here)}`);
+  window.location.assign(here === "/dashboard" ? "/signin" : `/signin?next=${encodeURIComponent(here)}`);
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {
