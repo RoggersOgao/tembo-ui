@@ -158,14 +158,14 @@ importers:
         specifier: ^0.1.5
         version: 0.1.5
       '@intellisirn/auth-next':
-        specifier: ^0.1.7
-        version: 0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-react@0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(next@16.5.3(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.8
+        version: 0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-react@0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(next@16.5.3(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@intellisirn/auth-react':
-        specifier: ^0.1.7
-        version: 0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.8
+        version: 0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@intellisirn/auth-ui':
-        specifier: ^0.1.7
-        version: 0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.8
+        version: 0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@repo/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics
@@ -1906,27 +1906,27 @@ packages:
   '@intellisirn/auth-client@0.1.5':
     resolution: {integrity: sha512-6FsYMEEX25MsThdjMfnbwpVpWo3o1rldm0KFNx1q/iw0njEyVr9FO2NeV/TPuSApzcdtqhQ3o+VAvoIKUr4arw==}
 
-  '@intellisirn/auth-next@0.1.7':
-    resolution: {integrity: sha512-bvcttLTTyV85/Zch/CmSn0yU9H++jwWoFkQ1uIpChX7iwulLPCqAfBIuBFEdrEbAZcH9DNq91Fq+8RXESmcC4w==}
+  '@intellisirn/auth-next@0.1.8':
+    resolution: {integrity: sha512-cYJ0xU0/sNdGEBDYarYsQKiVRaPSd9aMq5sBf5fAHZu7hrVkjKfDQ2+dDFYVKXhuOfeVxwF6566HXkmrtvrqYA==}
     peerDependencies:
       '@intellisirn/auth-client': ^0.1.5
-      '@intellisirn/auth-react': ^0.1.7
+      '@intellisirn/auth-react': ^0.1.8
       next: 16.5.3
       react: ^18.2.0 || ^19.0.0
 
-  '@intellisirn/auth-react@0.1.7':
-    resolution: {integrity: sha512-WVx7XCcPnzvxliMlpT6fnwKgCU3gpa4kwAiv1YFaes2JplzgADKtMSe/VuUqmBCio1mGhEV+Lj3ij3wlkTRqlw==}
+  '@intellisirn/auth-react@0.1.8':
+    resolution: {integrity: sha512-CTCoi351KbZZB4d0ExpwqynWDyAZHy3WXcxUrrU2UdWc3tKuud7N8ANq6WnpZWaqFYAHnAboFpKTTmDFEjDO8A==}
     peerDependencies:
-      '@intellisirn/auth-client': ^0.1.4
-      '@intellisirn/auth-ui': ^0.1.7
+      '@intellisirn/auth-client': ^0.1.5
+      '@intellisirn/auth-ui': ^0.1.8
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
   '@intellisirn/auth-sdk@0.1.4':
     resolution: {integrity: sha512-jEWwfD+nx5JKMViUx5G0k/8Ax0WwbuUges0jwm7MKZd9lg4qT6OTuvehYPNp2CEAIvABGED2ckkGobWkcNHhbg==}
 
-  '@intellisirn/auth-ui@0.1.7':
-    resolution: {integrity: sha512-zoa2wdwROZxHMUXEJvkyLF3jG2l5gQJQi2s2habWqf99ue9eZFHKxIRjS61dZ4qam0N07vmfR1WqfZVD1MjE6Q==}
+  '@intellisirn/auth-ui@0.1.8':
+    resolution: {integrity: sha512-yY6Nsk21kzdePI0dbHZsV/JjCco5OHbl7d2Z8QagEfAFf2emneWsoiRH1cH3izVEF/lRV+xUIvOhll35tCYxDw==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -8521,17 +8521,17 @@ snapshots:
 
   '@intellisirn/auth-client@0.1.5': {}
 
-  '@intellisirn/auth-next@0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-react@0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(next@16.5.3(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@intellisirn/auth-next@0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-react@0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(next@16.5.3(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@intellisirn/auth-client': 0.1.5
-      '@intellisirn/auth-react': 0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@intellisirn/auth-react': 0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next: 16.5.3(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
-  '@intellisirn/auth-react@0.1.7(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@intellisirn/auth-react@0.1.8(@intellisirn/auth-client@0.1.5)(@intellisirn/auth-ui@0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@intellisirn/auth-client': 0.1.5
-      '@intellisirn/auth-ui': 0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@intellisirn/auth-ui': 0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
@@ -8539,7 +8539,7 @@ snapshots:
     dependencies:
       lru-cache: 10.4.3
 
-  '@intellisirn/auth-ui@0.1.7(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@intellisirn/auth-ui@0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hugeicons/core-free-icons': 4.2.3

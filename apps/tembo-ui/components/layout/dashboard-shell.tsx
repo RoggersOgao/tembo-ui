@@ -72,7 +72,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         {/* As Cloudflare's dashboard does: on a large screen the page keeps a readable width, centred */}
-        <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:px-8">
           {children}
         </div>
       </SidebarInset>

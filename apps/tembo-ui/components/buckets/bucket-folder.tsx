@@ -19,7 +19,8 @@ const BUCKET_SHEETS: readonly SheetSpec[] = [
 export function previewSheets(bucketId: string, files: FolderPreview["files"]): SheetSpec[] {
   return BUCKET_SHEETS.map((sheet, i) => {
     const p = files[i];
-    return p ? { ...sheet, label: p.key, image: storageApi.thumbnailUrl(bucketId, p.key, p.etag, 320) } : sheet;
+    // Its name without the folders it is in: shown on the sheet when the picture cannot be drawn
+    return p ? { ...sheet, label: p.key.split("/").pop() || p.key, image: storageApi.thumbnailUrl(bucketId, p.key, p.etag, 320) } : sheet;
   });
 }
 
