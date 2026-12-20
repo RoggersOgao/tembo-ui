@@ -38,7 +38,10 @@ export function Rows({ rows }: { rows: RowProps[] }) {
   return (
     <ul className="divide-y divide-border">
       {rows.map((r) => (
-        <li key={r.title} className="flex items-center gap-3 py-3 first:pt-0.5">
+        <li
+          key={`${r.title}\u0000${r.detail}`}
+          className="flex items-center gap-3 py-3 first:pt-0.5"
+        >
           <span
             style={{ color: r.color }}
             className="grid size-6 shrink-0 place-items-center [&>svg]:size-5"

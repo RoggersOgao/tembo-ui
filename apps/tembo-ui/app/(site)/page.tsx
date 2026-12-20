@@ -11,7 +11,6 @@ import {
   HeaderButtons,
   MainButtons,
 } from "@/components/landing/account-buttons"
-import { Features } from "@/components/landing/features"
 import { Highlights } from "@/components/landing/highlights"
 import { ProductDemo } from "@/components/landing/product-demo"
 import { Steps } from "@/components/landing/steps"
@@ -44,9 +43,6 @@ export default function LandingPage() {
             aria-label="On this page"
             className="ml-6 hidden gap-5 text-[13px] text-muted-foreground md:flex"
           >
-            <a href="#features" className="hover:text-foreground">
-              Features
-            </a>
             <a href="#how" className="hover:text-foreground">
               How it works
             </a>
@@ -72,9 +68,7 @@ export default function LandingPage() {
             are.
           </p>
           <div className="mt-8">
-            <MainButtons
-              second={{ href: "#features", label: "See what it does" }}
-            />
+            <MainButtons second={{ href: "#how", label: "How it works" }} />
           </div>
         </section>
 
@@ -88,18 +82,7 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <section
-          id="features"
-          className={`${WIDTH} scroll-mt-20 pt-28 lg:pt-16`}
-        >
-          <Title
-            first="Everything a team keeps files in."
-            second="And what keeps them safe."
-          />
-          <Features />
-        </section>
-
-        <section className={`${WIDTH} pt-24`}>
+        <section className={`${WIDTH} pt-28 lg:pt-16`}>
           <Highlights />
         </section>
 
