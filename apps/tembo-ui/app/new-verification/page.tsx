@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { VerifyEmail, Spinner } from "@intellisirn/auth-next/client";
 import { AuthShell } from "../../components/auth-shell";
 
@@ -10,10 +9,10 @@ async function Verify({ searchParams }: { searchParams: Promise<{ token?: string
   return <VerifyEmail token={token} />;
 }
 
-// The verification email links here: /new-verification?token=...
+// The verification email links here: /new-verification?token=... The screen has its own "Continue to sign in".
 export default function Page({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   return (
-    <AuthShell footer={<Link href="/signin">Continue to sign in</Link>}>
+    <AuthShell>
       <Suspense fallback={<Spinner />}>
         <Verify searchParams={searchParams} />
       </Suspense>

@@ -59,8 +59,11 @@ needed.
    certbot adds the HTTPS blocks and the redirect from HTTP. The config has been checked with `nginx -t`
    together with the Intellisirn one.
 
-6. **Sign-in.** In the Intellisirn console, add `https://drive.intellisirn.com` to the project's allowed
-   addresses (sign-in redirects and origins). Until then signing in on the new address is refused.
+6. **Email links.** In the Intellisirn console, under the project's Policies, set **Your app's address** to
+   `https://drive.intellisirn.com`. Signing in works without it: the dashboard signs people in through its own
+   server, with the project's API key. This setting decides where the links in emails open (verify, reset password,
+   magic link) and which site passkeys work on. Without it, they open Intellisirn's address. Leave **Network
+   access → Allowed addresses** alone: that is a list of IP addresses, and anything in it refuses every other IP.
 
    **Deleted accounts.** Also in the console, under Webhooks, add
    `https://drive-api.intellisirn.com/webhooks/intellisirn` for the `ACCOUNT_DELETED` event, put the secret it

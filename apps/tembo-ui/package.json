@@ -13,7 +13,7 @@
     "@intellisirn/api-utils": "^3.0.4",
     "@intellisirn/auth-client": "^0.1.3",
     "@intellisirn/auth-next": "^0.1.5",
-    "@intellisirn/auth-react": "^0.1.4",
+    "@intellisirn/auth-react": "^0.1.6",
     "@intellisirn/auth-ui": "^0.1.6",
     "@repo/analytics": "workspace:*",
     "@tanstack/react-query": "^5.108.8",
