@@ -7,6 +7,7 @@ import { useIsAdmin } from "@/hooks/use-account";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-group";
 import { PageHeader } from "@/components/layout/page-header";
+import { ProfilePicture } from "./profile-picture";
 import { ServerSettings } from "./server-settings";
 
 const THEMES = [
@@ -40,6 +41,7 @@ export function AccountSettings() {
             </dl>
           </CardContent>
         </Card>
+        <ProfilePicture />
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>
