@@ -36,7 +36,6 @@ export function useAnalytics() {
 
     isNavigatingRef.current = true
     pageChangeInProgressRef.current = true
-
     ;(async () => {
       try {
         if (client.currentPageVisitId) {

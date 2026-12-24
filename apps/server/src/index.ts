@@ -420,42 +420,34 @@ async function gracefulShutdown(signal: string): Promise<void> {
     logger.info("Socket.IO closed")
 
     if (cacheService.disconnect) {
-      await cacheService
-        .disconnect()
-        .catch((err) =>
-          logger.warn("Error disconnecting cache", {
-            error: err instanceof Error ? err.message : err,
-          })
-        )
+      await cacheService.disconnect().catch((err) =>
+        logger.warn("Error disconnecting cache", {
+          error: err instanceof Error ? err.message : err,
+        })
+      )
       logger.info("Cache disconnected")
     }
 
-    await analyticsWorker
-      .close()
-      .catch((err) =>
-        logger.warn("Error closing analytics worker", {
-          error: err instanceof Error ? err.message : err,
-        })
-      )
+    await analyticsWorker.close().catch((err) =>
+      logger.warn("Error closing analytics worker", {
+        error: err instanceof Error ? err.message : err,
+      })
+    )
     logger.info("Analytics worker closed")
 
-    await storageWorker
-      .close()
-      .catch((err) =>
-        logger.warn("Error closing storage worker", {
-          error: err instanceof Error ? err.message : err,
-        })
-      )
+    await storageWorker.close().catch((err) =>
+      logger.warn("Error closing storage worker", {
+        error: err instanceof Error ? err.message : err,
+      })
+    )
     logger.info("Storage worker closed")
 
     if (emailTransporter.isInitialized() && emailTransporter.close) {
-      await emailTransporter
-        .close()
-        .catch((err) =>
-          logger.warn("Error closing email service", {
-            error: err instanceof Error ? err.message : err,
-          })
-        )
+      await emailTransporter.close().catch((err) =>
+        logger.warn("Error closing email service", {
+          error: err instanceof Error ? err.message : err,
+        })
+      )
       logger.info("Email service closed")
     }
 

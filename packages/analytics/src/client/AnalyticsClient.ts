@@ -1165,7 +1165,6 @@ export class AnalyticsClient implements AnalyticsClientInterface {
     if (typeof window !== "undefined") {
       window.removeEventListener("online", this.handleOnline)
       window.removeEventListener("offline", this.handleOffline)
-
       ;["mousedown", "keydown", "scroll", "touchstart"].forEach((event) => {
         document.removeEventListener(event, this.resetIdleTimer)
       })
