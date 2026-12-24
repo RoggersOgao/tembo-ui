@@ -45,6 +45,33 @@ export const useDeletedFiles = (bucketId: string) =>
 
 const TEXT_BYTES = 100 * 1024
 /** The beginning of a text file, for the preview. */
+/**
+ * An office document as a PDF, from the server. The first time it is converted, which can take a few seconds; it is
+ * kept as a Blob so the page can show it and say when it could not be made.
+ */
+export const useDocumentPdf = (
+  bucketId: string,
+  key: string,
+  etag: string,
+  enabled: boolean
+) =>
+  useQuery({
+    queryKey: [...objectKeys.text(bucketId, key), "pdf", etag],
+    enabled,
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        storageApi.documentUrl(bucketId, key, etag),
+        {
+          signal,
+        }
+      )
+      if (!response.ok) throw new Error("This document could not be shown")
+      return response.blob()
+    },
+  })
+
 export const useObjectText = (
   bucketId: string,
   key: string,

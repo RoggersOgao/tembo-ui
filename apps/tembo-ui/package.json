@@ -15,6 +15,7 @@
     "@intellisirn/auth-next": "^0.1.8",
     "@intellisirn/auth-react": "^0.1.8",
     "@intellisirn/auth-ui": "^0.1.8",
+    "@intellisirn/media-player": "^0.1.1",
     "@repo/analytics": "workspace:*",
     "@tanstack/react-query": "^5.108.8",
     "@tanstack/react-table": "^9.3.1",

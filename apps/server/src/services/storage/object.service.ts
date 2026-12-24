@@ -6,7 +6,7 @@
 import { badRequest, conflict, notFound } from "../../utils/http-error"
 import { BucketService } from "./bucket.service"
 import { engine, type ObjectVersion, type VersionMarker } from "./engine"
-import { thumbnail, thumbnailKind } from "./thumbnails"
+import { documentPdf, thumbnail, thumbnailKind } from "./thumbnails"
 
 const PAGE = 1000
 /** Versions of one file shown at most. */
@@ -276,6 +276,24 @@ export class ObjectService {
   ) {
     const bucket = await BucketService.own(userId, bucketId)
     return engine.read(bucket.name, key, range, versionId)
+  }
+
+  /** The path of an office document made into a PDF, to read in the page; null when it cannot be. */
+  static async documentPdf(
+    userId: string,
+    bucketId: string,
+    key: string
+  ): Promise<string | null> {
+    const bucket = await BucketService.own(userId, bucketId)
+    const file = await engine.head(bucket.name, key)
+    if (
+      file.size === 0 ||
+      (file.storageClass !== "STANDARD" &&
+        file.storageClass !== "STANDARD_IA" &&
+        !file.readableUntil)
+    )
+      return null
+    return documentPdf(bucket.name, key, file.etag, file.contentType)
   }
 
   /** The path of a small picture of a file, or null when it cannot have one. */

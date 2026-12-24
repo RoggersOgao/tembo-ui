@@ -166,6 +166,9 @@ importers:
       '@intellisirn/auth-ui':
         specifier: ^0.1.8
         version: 0.1.8(@date-fns/tz@1.5.0)(@types/react@19.2.15)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@intellisirn/media-player':
+        specifier: ^0.1.1
+        version: 0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@repo/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics
@@ -1948,6 +1951,12 @@ packages:
         optional: true
       winston-cloudwatch:
         optional: true
+
+  '@intellisirn/media-player@0.1.1':
+    resolution: {integrity: sha512-8W+4vU5OZ0sSsJxVXyNbZ3luV8UG1/Bmbx7l/63nVyf2zFCjA/2/tpu4I4C7guFknRbJ5RG6P4+/VNtmauxGUg==}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
 
   '@intellisirn/request-metadata@1.0.2':
     resolution: {integrity: sha512-56Us2ydJLWCVFXob32L/sP/8Drv8qRBIC2mvOgndkwKmn33sXRPd8lAiCC/S6R/xo+mRhDVvdgQRqR4FkgYrNQ==}
@@ -8572,6 +8581,11 @@ snapshots:
       '@logtail/node': 0.5.8
       '@logtail/winston': 0.5.8(winston@3.19.0)
       express: 4.22.2
+
+  '@intellisirn/media-player@0.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@intellisirn/request-metadata@1.0.2(express@4.22.2)(fastify@5.12.10)':
     dependencies:

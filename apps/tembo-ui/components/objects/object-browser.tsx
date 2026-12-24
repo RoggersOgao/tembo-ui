@@ -40,7 +40,7 @@ import { FileThumb } from "./file-thumb"
 import { FolderTile } from "./folder-tile"
 import { NewFolderDialog } from "./new-folder-dialog"
 import { UploadDialog } from "./upload-dialog"
-import { ObjectSheet } from "./object-sheet"
+import { ObjectViewer } from "./object-viewer"
 import { PathBar } from "./path-bar"
 import { ShareDialog } from "./share-dialog"
 import { useCan } from "@/hooks/use-account"
@@ -494,7 +494,7 @@ export function ObjectBrowser({
         open={newFolder}
         onClose={() => setNewFolder(false)}
       />
-      <ObjectSheet
+      <ObjectViewer
         bucketId={bucket.id}
         entry={entries.find((e) => e.key === opened) ?? null}
         onClose={() => setOpened(null)}

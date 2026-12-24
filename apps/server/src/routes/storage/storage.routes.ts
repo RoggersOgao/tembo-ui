@@ -219,6 +219,12 @@ router.get(
   route(ObjectController.content)
 )
 router.get(
+  "/buckets/:bucketId/objects/document",
+  requireScope("object:read"),
+  can("files.view"),
+  route(ObjectController.document)
+)
+router.get(
   "/buckets/:bucketId/objects/thumbnail",
   requireScope("object:read"),
   can("files.view"),
