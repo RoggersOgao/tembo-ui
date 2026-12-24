@@ -114,7 +114,15 @@ export const ART_PRESETS: Record<ArtPreset, ArtRecipe> = {
   // a long exposure: blush, oxblood and steel pulled across the frame
   aurora: {
     style: "streak",
-    colors: ["#f4efe9", "#e9c2b8", "#c2433f", "#2a1e2a", "#22395e", "#6f97c2", "#e5edf4"],
+    colors: [
+      "#f4efe9",
+      "#e9c2b8",
+      "#c2433f",
+      "#2a1e2a",
+      "#22395e",
+      "#6f97c2",
+      "#e5edf4",
+    ],
     scale: 0.7,
     warp: 1.4,
     angle: -0.62,
@@ -124,7 +132,15 @@ export const ART_PRESETS: Record<ArtPreset, ArtRecipe> = {
   // red ink folding through teal-black water
   ember: {
     style: "marble",
-    colors: ["#07090c", "#16252c", "#3d5f68", "#1a1416", "#a3201a", "#ef4a2b", "#ff8a5c"],
+    colors: [
+      "#07090c",
+      "#16252c",
+      "#3d5f68",
+      "#1a1416",
+      "#a3201a",
+      "#ef4a2b",
+      "#ff8a5c",
+    ],
     scale: 0.62,
     warp: 3.2,
     angle: -0.5,
@@ -134,7 +150,15 @@ export const ART_PRESETS: Record<ArtPreset, ArtRecipe> = {
   // plum and rust, swirled
   dusk: {
     style: "marble",
-    colors: ["#120c18", "#3e2850", "#8f6c9c", "#2b1a24", "#b3502f", "#eab08a", "#fbe7d2"],
+    colors: [
+      "#120c18",
+      "#3e2850",
+      "#8f6c9c",
+      "#2b1a24",
+      "#b3502f",
+      "#eab08a",
+      "#fbe7d2",
+    ],
     scale: 0.75,
     warp: 3.6,
     angle: 0.8,
@@ -154,7 +178,15 @@ export const ART_PRESETS: Record<ArtPreset, ArtRecipe> = {
   // moss and brass
   verdant: {
     style: "marble",
-    colors: ["#070b08", "#173024", "#4f7a5a", "#141812", "#a7843a", "#e9cf87", "#fbf3d6"],
+    colors: [
+      "#070b08",
+      "#173024",
+      "#4f7a5a",
+      "#141812",
+      "#a7843a",
+      "#e9cf87",
+      "#fbf3d6",
+    ],
     scale: 0.7,
     warp: 3.4,
     angle: 2.1,
@@ -186,12 +218,15 @@ export function rng(seed: number): () => number {
 /** A stable small integer for a string, so a file's art follows its name. */
 export function hashString(s: string): number {
   let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  for (let i = 0; i < s.length; i++)
+    h = Math.imul(h ^ s.charCodeAt(i), 16777619)
   return h >>> 0
 }
 
 /** Seeded gradient noise, summed into fractal octaves with a rotation between each. */
-function makeFbm(seed: number): (x: number, y: number, octaves: number) => number {
+function makeFbm(
+  seed: number
+): (x: number, y: number, octaves: number) => number {
   const r = rng(seed)
   const perm = new Uint8Array(512)
   const grad = new Float32Array(512)
@@ -262,11 +297,20 @@ export type ArtJob = {
  * the coordinates along one axis first, which turns the same folds into a
  * long-exposure smear.
  */
-export function createArtJob(width: number, height: number, recipe: ArtRecipe, seed: number): ArtJob {
+export function createArtJob(
+  width: number,
+  height: number,
+  recipe: ArtRecipe,
+  seed: number
+): ArtJob {
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
-  const colors = recipe.colors.length >= 2 ? recipe.colors : ["#111111", "#eeeeee"]
-  const stops = colors.map((c, i) => ({ t: i / (colors.length - 1), c: hexToRgb(c) }))
+  const colors =
+    recipe.colors.length >= 2 ? recipe.colors : ["#111111", "#eeeeee"]
+  const stops = colors.map((c, i) => ({
+    t: i / (colors.length - 1),
+    c: hexToRgb(c),
+  }))
   const scale = recipe.scale ?? 0.7
   const warp = recipe.warp ?? 3
   const gloss = recipe.gloss ?? 0.4
@@ -315,24 +359,40 @@ export function createArtJob(width: number, height: number, recipe: ArtRecipe, s
 
   const upsample = () => {
     // pixel x sits on grid column x/2 + 1: either exactly on a sample, or halfway
-    const cr = (a: number, b: number, c: number, d: number) => (-a + 9 * b + 9 * c - d) / 16
+    const cr = (a: number, b: number, c: number, d: number) =>
+      (-a + 9 * b + 9 * c - d) / 16
     const T = new Float32Array(w * gh)
     for (let gy = 0; gy < gh; gy++) {
       const r = gy * gw
       for (let x = 0; x < w; x++) {
         const c = (x >> 1) + 1
-        T[gy * w + x] = x & 1 ? cr(G[r + c - 1], G[r + c], G[r + c + 1], G[r + c + 2]) : G[r + c]
+        T[gy * w + x] =
+          x & 1
+            ? cr(G[r + c - 1], G[r + c], G[r + c + 1], G[r + c + 2])
+            : G[r + c]
       }
     }
     for (let y = 0; y < h; y++) {
       const c = (y >> 1) + 1
       for (let x = 0; x < w; x++) {
         F[y * w + x] =
-          y & 1 ? cr(T[(c - 1) * w + x], T[c * w + x], T[(c + 1) * w + x], T[(c + 2) * w + x]) : T[c * w + x]
+          y & 1
+            ? cr(
+                T[(c - 1) * w + x],
+                T[c * w + x],
+                T[(c + 1) * w + x],
+                T[(c + 2) * w + x]
+              )
+            : T[c * w + x]
         const gx = (x >> 1) + 1
         const q0 = GQ[c * gw + gx]
         const qx = x & 1 ? (q0 + GQ[c * gw + gx + 1]) / 2 : q0
-        const q1 = y & 1 ? (x & 1 ? (GQ[(c + 1) * gw + gx] + GQ[(c + 1) * gw + gx + 1]) / 2 : GQ[(c + 1) * gw + gx]) : qx
+        const q1 =
+          y & 1
+            ? x & 1
+              ? (GQ[(c + 1) * gw + gx] + GQ[(c + 1) * gw + gx + 1]) / 2
+              : GQ[(c + 1) * gw + gx]
+            : qx
         Q[y * w + x] = (qx + q1) / 2
       }
     }

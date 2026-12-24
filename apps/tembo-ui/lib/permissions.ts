@@ -34,5 +34,7 @@ export type Permission =
   | "server.manage"
 
 /** Whether `granted` (from /me) includes `permission`. `"*"` is everything. */
-export const holds = (granted: readonly string[] | undefined, permission: Permission) =>
-  !!granted && (granted.includes("*") || granted.includes(permission))
+export const holds = (
+  granted: readonly string[] | undefined,
+  permission: Permission
+) => !!granted && (granted.includes("*") || granted.includes(permission))

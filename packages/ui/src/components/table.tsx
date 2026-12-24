@@ -13,7 +13,10 @@ function TableFrame({ className, ...props }: React.ComponentProps<"div">) {
       className="rounded-2xl border bg-muted/60 p-1.5"
     >
       <div
-        className={cn("overflow-hidden rounded-[10px] border bg-card", className)}
+        className={cn(
+          "overflow-hidden rounded-[10px] border bg-card",
+          className
+        )}
         {...props}
       />
     </div>

@@ -1,8 +1,8 @@
 // Core exports — framework-agnostic, safe for browser or server
-export * from './core';
+export * from "./core"
 
 // Client exports — browser-only, no Node dependencies
-export * from './client';
+export * from "./client"
 
 // NOTE: React exports and server exports are intentionally NOT re-exported here.
 // Import them from their dedicated subpaths instead:

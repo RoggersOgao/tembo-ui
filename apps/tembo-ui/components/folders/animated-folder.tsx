@@ -150,7 +150,19 @@ export function AnimatedFolder({
 
       {/* sheets */}
       {sheets.map(
-        ({ label, icon: Icon, tint, closed, open, art, pattern, image: preview }, i) => {
+        (
+          {
+            label,
+            icon: Icon,
+            tint,
+            closed,
+            open,
+            art,
+            pattern,
+            image: preview,
+          },
+          i
+        ) => {
           const image = preview && !failed.has(preview) ? preview : undefined
           // a pattern from the neighbouring preset, so the sheet is never the same picture as the front
           const sheetArt =

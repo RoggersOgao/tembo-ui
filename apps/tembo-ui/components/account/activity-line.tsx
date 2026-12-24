@@ -13,13 +13,16 @@ import {
   Trash2,
   Upload,
   type LucideIcon,
-} from "lucide-react";
-import { formatDateTime, timeAgo } from "@/lib/format";
-import type { Activity } from "@/lib/api/account.api";
+} from "lucide-react"
+import { formatDateTime, timeAgo } from "@/lib/format"
+import type { Activity } from "@/lib/api/account.api"
 
 const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "bucket.create": { label: "Created bucket", icon: Archive },
-  "bucket.update": { label: "Changed the settings of", icon: SlidersHorizontal },
+  "bucket.update": {
+    label: "Changed the settings of",
+    icon: SlidersHorizontal,
+  },
   "bucket.empty": { label: "Emptied", icon: ArchiveX },
   "bucket.delete": { label: "Deleted bucket", icon: Trash2 },
   "object.upload": { label: "Uploaded", icon: Upload },
@@ -32,37 +35,46 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "folder.create": { label: "Created folder", icon: FolderPlus },
   "key.create": { label: "Created access key", icon: KeyRound },
   "key.revoke": { label: "Revoked access key", icon: KeyRound },
-  "object.storage-class": { label: "Changed the storage class of", icon: Snowflake },
+  "object.storage-class": {
+    label: "Changed the storage class of",
+    icon: Snowflake,
+  },
   "object.unarchive": { label: "Unarchived", icon: Snowflake },
   "kms.create": { label: "Made KMS key", icon: KeyRound },
   "kms.update": { label: "Turned on or off KMS key", icon: KeyRound },
   "remote.create": { label: "Added server", icon: Server },
   "remote.delete": { label: "Removed server", icon: Server },
-};
+}
 
-export const actionOf = (action: string) => ACTIONS[action] ?? { label: action, icon: Archive };
+export const actionOf = (action: string) =>
+  ACTIONS[action] ?? { label: action, icon: Archive }
 
 export function ActionText({ activity }: { activity: Activity }) {
-  const { label, icon: Icon } = actionOf(activity.action);
+  const { label, icon: Icon } = actionOf(activity.action)
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
         <Icon aria-hidden="true" className="size-3.5" />
       </span>
       <span className="min-w-0 truncate">
-        <span className="text-muted-foreground">{label}</span> <span className="font-medium">{activity.metadata?.name}</span>
+        <span className="text-muted-foreground">{label}</span>{" "}
+        <span className="font-medium">{activity.metadata?.name}</span>
       </span>
     </span>
-  );
+  )
 }
 
 export function ActivityLine({ activity }: { activity: Activity }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <ActionText activity={activity} />
-      <time dateTime={activity.createdAt} title={formatDateTime(activity.createdAt)} className="shrink-0 text-xs text-muted-foreground">
+      <time
+        dateTime={activity.createdAt}
+        title={formatDateTime(activity.createdAt)}
+        className="shrink-0 text-xs text-muted-foreground"
+      >
         {timeAgo(activity.createdAt)}
       </time>
     </div>
-  );
+  )
 }

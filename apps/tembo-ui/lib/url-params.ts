@@ -9,20 +9,28 @@
 
 /** The current query string as params (empty on the server). */
 export function readParams(): URLSearchParams {
-  return typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  return typeof window === "undefined"
+    ? new URLSearchParams()
+    : new URLSearchParams(window.location.search)
 }
 
 /** Set (string) or remove (null / empty) keys, keeping every other key and the hash. Returns whether it changed. */
-export function patchParams(patch: Record<string, string | null | undefined>): boolean {
-  if (typeof window === "undefined") return false;
-  const next = new URLSearchParams(window.location.search);
+export function patchParams(
+  patch: Record<string, string | null | undefined>
+): boolean {
+  if (typeof window === "undefined") return false
+  const next = new URLSearchParams(window.location.search)
   for (const [key, value] of Object.entries(patch)) {
-    if (value === null || value === undefined || value === "") next.delete(key);
-    else next.set(key, value);
+    if (value === null || value === undefined || value === "") next.delete(key)
+    else next.set(key, value)
   }
-  const qs = next.toString();
-  if (qs === window.location.search.replace(/^\?/, "")) return false;
+  const qs = next.toString()
+  if (qs === window.location.search.replace(/^\?/, "")) return false
   // `null`, not the current state: Next takes a state of its own making as its own call and would not follow
-  window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
-  return true;
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`
+  )
+  return true
 }

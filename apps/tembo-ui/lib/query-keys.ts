@@ -3,23 +3,30 @@ export const bucketKeys = {
   list: () => [...bucketKeys.all, "list"] as const,
   detail: (id: string) => [...bucketKeys.all, "detail", id] as const,
   settings: (id: string) => [...bucketKeys.all, "settings", id] as const,
-  previews: (id: string, prefix = "") => [...bucketKeys.all, "previews", id, prefix] as const,
-};
+  previews: (id: string, prefix = "") =>
+    [...bucketKeys.all, "previews", id, prefix] as const,
+}
 export const objectKeys = {
   bucket: (id: string) => ["objects", id] as const,
-  list: (id: string, prefix: string) => [...objectKeys.bucket(id), "list", prefix] as const,
-  detail: (id: string, key: string) => [...objectKeys.bucket(id), "detail", key] as const,
-  versions: (id: string, key: string) => [...objectKeys.bucket(id), "versions", key] as const,
+  list: (id: string, prefix: string) =>
+    [...objectKeys.bucket(id), "list", prefix] as const,
+  detail: (id: string, key: string) =>
+    [...objectKeys.bucket(id), "detail", key] as const,
+  versions: (id: string, key: string) =>
+    [...objectKeys.bucket(id), "versions", key] as const,
   deleted: (id: string) => [...objectKeys.bucket(id), "deleted"] as const,
-  text: (id: string, key: string) => [...objectKeys.bucket(id), "text", key] as const,
-};
+  text: (id: string, key: string) =>
+    [...objectKeys.bucket(id), "text", key] as const,
+}
 export const backupKeys = {
   all: ["backups"] as const,
-  list: (bucketId?: string) => [...backupKeys.all, "list", bucketId ?? "all"] as const,
+  list: (bucketId?: string) =>
+    [...backupKeys.all, "list", bucketId ?? "all"] as const,
   files: (id: string) => [...backupKeys.all, "files", id] as const,
-  schedule: (bucketId: string) => [...backupKeys.all, "schedule", bucketId] as const,
-};
-export const overviewKeys = { all: ["overview"] as const };
+  schedule: (bucketId: string) =>
+    [...backupKeys.all, "schedule", bucketId] as const,
+}
+export const overviewKeys = { all: ["overview"] as const }
 export const accountKeys = {
   keys: ["access-keys"] as const,
   me: ["me"] as const,
@@ -27,9 +34,9 @@ export const accountKeys = {
   activity: ["activity"] as const,
   activityList: (params: object) => [...accountKeys.activity, params] as const,
   notifications: ["notifications"] as const,
-};
+}
 export const serverKeys = {
   kms: ["kms-keys"] as const,
   remotes: ["servers"] as const,
   health: ["server-health"] as const,
-};
+}

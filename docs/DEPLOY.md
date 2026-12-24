@@ -6,11 +6,11 @@ on the same server. Development goes on meanwhile on your own machine, in watch 
 
 ## The addresses
 
-| Address | What | Container port on 127.0.0.1 |
-| --- | --- | --- |
-| `drive.intellisirn.com` | the dashboard | 3100 |
-| `drive-api.intellisirn.com` | the API: the dashboard's live updates, and the address SDKs and the CLI use | 5101 |
-| `s3.intellisirn.com` | the storage engine's S3 API, and the links for downloads and shared files | 9100 |
+| Address                     | What                                                                        | Container port on 127.0.0.1 |
+| --------------------------- | --------------------------------------------------------------------------- | --------------------------- |
+| `drive.intellisirn.com`     | the dashboard                                                               | 3100                        |
+| `drive-api.intellisirn.com` | the API: the dashboard's live updates, and the address SDKs and the CLI use | 5101                        |
+| `s3.intellisirn.com`        | the storage engine's S3 API, and the links for downloads and shared files   | 9100                        |
 
 Settle them before people use it: S3 clients and SDKs keep `s3.` and `drive-api.` in their settings, and the
 dashboard gives out links on them. They are set in `.env.docker` (`DRIVE_URL`, `DRIVE_API_URL`, `S3_PUBLIC_URL`).

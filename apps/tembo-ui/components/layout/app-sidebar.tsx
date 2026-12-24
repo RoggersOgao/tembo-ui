@@ -1,8 +1,8 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Archive } from "lucide-react";
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Archive } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -16,30 +16,35 @@ import {
   SidebarMenuItem,
   SidebarRail,
   useSidebar,
-} from "@workspace/ui/components/sidebar";
-import { useBuckets } from "@/hooks/use-buckets";
-import { Logo } from "./logo";
-import { usePermissions } from "@/hooks/use-account";
-import { isCurrent, navFor, SETTINGS } from "./nav";
-import { UserMenu } from "./user-menu";
+} from "@workspace/ui/components/sidebar"
+import { useBuckets } from "@/hooks/use-buckets"
+import { Logo } from "./logo"
+import { usePermissions } from "@/hooks/use-account"
+import { isCurrent, navFor, SETTINGS } from "./nav"
+import { UserMenu } from "./user-menu"
 
-const SHOWN_BUCKETS = 6;
+const SHOWN_BUCKETS = 6
 
 export function AppSidebar() {
-  const path = usePathname();
-  const { can } = usePermissions();
-  const { setOpenMobile } = useSidebar();
-  const { data: buckets = [] } = useBuckets();
-  const close = () => setOpenMobile(false);
+  const path = usePathname()
+  const { can } = usePermissions()
+  const { setOpenMobile } = useSidebar()
+  const { data: buckets = [] } = useBuckets()
+  const close = () => setOpenMobile(false)
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/dashboard" onClick={close} />}> 
+            <SidebarMenuButton
+              size="lg"
+              render={<Link href="/dashboard" onClick={close} />}
+            >
               <Logo />
-              <span className="text-base font-semibold tracking-tight">Tembo</span>
+              <span className="text-base font-semibold tracking-tight">
+                Tembo
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -54,7 +59,15 @@ export function AppSidebar() {
                   <SidebarMenuButton
                     isActive={isCurrent(href, path)}
                     tooltip={label}
-                    render={<Link href={href} onClick={close} aria-current={isCurrent(href, path) ? "page" : undefined} />}
+                    render={
+                      <Link
+                        href={href}
+                        onClick={close}
+                        aria-current={
+                          isCurrent(href, path) ? "page" : undefined
+                        }
+                      />
+                    }
                   >
                     <Icon aria-hidden="true" />
                     <span>{label}</span>
@@ -72,8 +85,16 @@ export function AppSidebar() {
               <SidebarMenu className="gap-0.5">
                 {buckets.slice(0, SHOWN_BUCKETS).map((b) => (
                   <SidebarMenuItem key={b.id}>
-                    <SidebarMenuButton isActive={path === `/buckets/${b.id}`} render={<Link href={`/buckets/${b.id}`} onClick={close} />}>
-                      <Archive aria-hidden="true" className="text-muted-foreground" />
+                    <SidebarMenuButton
+                      isActive={path === `/buckets/${b.id}`}
+                      render={
+                        <Link href={`/buckets/${b.id}`} onClick={close} />
+                      }
+                    >
+                      <Archive
+                        aria-hidden="true"
+                        className="text-muted-foreground"
+                      />
                       <span>{b.name}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -103,5 +124,5 @@ export function AppSidebar() {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  );
+  )
 }

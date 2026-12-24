@@ -22,17 +22,40 @@ x-node-watch: &node-watch
     - action: sync
       path: ./apps/server
       target: /app/apps/server
-      ignore: ["**/node_modules/", "logs/", "thumbnails/", "dist/", "**/.env", "**/.env.*"]
+      ignore:
+        [
+          "**/node_modules/",
+          "logs/",
+          "thumbnails/",
+          "dist/",
+          "**/.env",
+          "**/.env.*",
+        ]
     - action: sync
       path: ./apps/tembo-ui
       target: /app/apps/tembo-ui
-      ignore: ["**/node_modules/", ".next/", "*.tsbuildinfo", "**/.env", "**/.env.*"]
+      ignore:
+        ["**/node_modules/", ".next/", "*.tsbuildinfo", "**/.env", "**/.env.*"]
     - action: sync+exec
       path: ./packages
       target: /app/packages
-      ignore: ["**/node_modules/", "**/dist/", "**/generated/", "**/.turbo/", "**/coverage/", "**/.env", "**/.env.*"]
+      ignore:
+        [
+          "**/node_modules/",
+          "**/dist/",
+          "**/generated/",
+          "**/.turbo/",
+          "**/coverage/",
+          "**/.env",
+          "**/.env.*",
+        ]
       exec:
-        command: ["sh", "-c", "DATABASE_URL=postgresql://build@localhost/build pnpm -r --filter './packages/*' --if-present run build"]
+        command:
+          [
+            "sh",
+            "-c",
+            "DATABASE_URL=postgresql://build@localhost/build pnpm -r --filter './packages/*' --if-present run build",
+          ]
         working_dir: /app
     - action: rebuild
       path: ./pnpm-lock.yaml
@@ -60,7 +83,14 @@ services:
     image: tembo-dev
     working_dir: /app/apps/server
     # --include: restart when a rebuilt workspace package lands
-    command: ["./node_modules/.bin/tsx", "watch", "--include", "../../packages/*/dist/**", "src/index.ts"]
+    command:
+      [
+        "./node_modules/.bin/tsx",
+        "watch",
+        "--include",
+        "../../packages/*/dist/**",
+        "src/index.ts",
+      ]
     environment:
       NODE_ENV: development
     develop: *node-watch
@@ -69,12 +99,26 @@ services:
     build: !override { context: ., dockerfile: Dockerfile.dev }
     image: tembo-dev
     working_dir: /app/apps/tembo-ui
-    command: ["./node_modules/.bin/next", "dev", "--port", "3000", "--hostname", "0.0.0.0"]
+    command:
+      [
+        "./node_modules/.bin/next",
+        "dev",
+        "--port",
+        "3000",
+        "--hostname",
+        "0.0.0.0",
+      ]
     environment:
       NODE_ENV: development
     # next dev answers slowly until its first compile: a long start before the health check counts
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/signin').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/signin').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 15s
       start_period: 120s
       retries: 6

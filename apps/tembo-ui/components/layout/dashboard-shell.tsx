@@ -102,7 +102,8 @@ function Allowed({ children }: { children: ReactNode }) {
     <main className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center">
       <p className="font-medium">You don&apos;t have access to this page</p>
       <p className="max-w-sm text-sm text-muted-foreground">
-        Your role does not include it. Ask whoever runs this server if you need it.
+        Your role does not include it. Ask whoever runs this server if you need
+        it.
       </p>
       <Button variant="outline" render={<Link href={next.href} />}>
         Go to {next.label}

@@ -1,9 +1,24 @@
-import { CircleAlert } from "lucide-react";
-import { Button } from "@workspace/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@workspace/ui/components/empty";
+import { CircleAlert } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/ui/components/empty"
 
 /** In place of something that could not be loaded. */
-export function LoadError({ title, error, onRetry }: { title: string; error: unknown; onRetry: () => void }) {
+export function LoadError({
+  title,
+  error,
+  onRetry,
+}: {
+  title: string
+  error: unknown
+  onRetry: () => void
+}) {
   return (
     <Empty className="flex-none border border-dashed py-16">
       <EmptyHeader>
@@ -11,7 +26,9 @@ export function LoadError({ title, error, onRetry }: { title: string; error: unk
           <CircleAlert aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{error instanceof Error ? error.message : "Please try again."}</EmptyDescription>
+        <EmptyDescription>
+          {error instanceof Error ? error.message : "Please try again."}
+        </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" onClick={onRetry}>
@@ -19,5 +36,5 @@ export function LoadError({ title, error, onRetry }: { title: string; error: unk
         </Button>
       </EmptyContent>
     </Empty>
-  );
+  )
 }
