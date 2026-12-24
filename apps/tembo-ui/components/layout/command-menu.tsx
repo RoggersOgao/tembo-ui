@@ -7,13 +7,13 @@ import { Button } from "@workspace/ui/components/button";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@workspace/ui/components/command";
 import { Kbd } from "@workspace/ui/components/kbd";
 import { useBuckets } from "@/hooks/use-buckets";
-import { useIsAdmin } from "@/hooks/use-account";
+import { usePermissions } from "@/hooks/use-account";
 import { navFor, SETTINGS } from "./nav";
 
 /** Ctrl K: go to a page or a bucket by typing its name. */
 export function CommandMenu() {
   const router = useRouter();
-  const admin = useIsAdmin();
+  const { can } = usePermissions();
   const [open, setOpen] = useState(false);
   const { data: buckets = [] } = useBuckets();
 
@@ -45,7 +45,7 @@ export function CommandMenu() {
           <CommandList>
             <CommandEmpty>Nothing with that name.</CommandEmpty>
             <CommandGroup heading="Pages">
-              {[...navFor(admin), SETTINGS].map(({ href, label, icon: Icon }) => (
+              {[...navFor(can), SETTINGS].map(({ href, label, icon: Icon }) => (
                 <CommandItem key={href} value={label} onSelect={() => go(href)}>
                   <Icon aria-hidden="true" /> {label}
                 </CommandItem>

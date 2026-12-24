@@ -15,12 +15,16 @@ import { useBucket, useBucketSettings } from "@/hooks/use-buckets";
 import { ApiError } from "@/lib/api/client";
 import { formatBytes, plural } from "@/lib/format";
 import { BucketSettings } from "./bucket-settings";
+import { useCan } from "@/hooks/use-account";
 
 export function BucketPage({ id }: { id: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const { data: bucket, error, refetch } = useBucket(id);
   const { data: settings } = useBucketSettings(id);
+  // Deleted files are for a role that may bring them back
+  const canRestore = useCan("files.restore");
+  const canCode = useCan("developers.view");
   const asked = params.get("tab");
   const tab = asked === "settings" || asked === "deleted" ? asked : "files";
   const path = params.get("path") ?? "";
@@ -48,9 +52,11 @@ export function BucketPage({ id }: { id: string }) {
   return (
     <>
       <PageHeader title={bucket.name} description={`${plural(bucket.objectCount, "file")}, ${formatBytes(bucket.sizeBytes)}`}>
-        <Link href={`/developers?bucket=${bucket.name}`} className={buttonVariants({ variant: "outline" })}>
-          <CodeXml aria-hidden="true" /> Use in code
-        </Link>
+        {canCode && (
+          <Link href={`/developers?bucket=${bucket.name}`} className={buttonVariants({ variant: "outline" })}>
+            <CodeXml aria-hidden="true" /> Use in code
+          </Link>
+        )}
       </PageHeader>
       <Tabs value={tab} onValueChange={(next) => router.push(next === "files" ? `/buckets/${id}` : `/buckets/${id}?tab=${next}`)} className="gap-5">
         <TabsList>
@@ -58,7 +64,7 @@ export function BucketPage({ id }: { id: string }) {
             Files
           </TabsTrigger>
           {/* Only a bucket that keeps versions has deleted files to show */}
-          {(tab === "deleted" || (settings && settings.versioning !== "off")) && (
+          {canRestore && (tab === "deleted" || (settings && settings.versioning !== "off")) && (
             <TabsTrigger value="deleted" className="px-4">
               Deleted
             </TabsTrigger>

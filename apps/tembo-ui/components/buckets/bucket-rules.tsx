@@ -17,6 +17,8 @@ import type { Bucket, BucketSettings } from "@/lib/api/storage.api";
 import { sayFailed } from "@/lib/fail";
 import { BucketFeatures } from "./bucket-features";
 import { formatBytes, formatDateTime } from "@/lib/format";
+import { Editable, SaveOr } from "@/components/common/can";
+import { useCan } from "@/hooks/use-account";
 
 const saved = () => void toast.add({ type: "success", title: "Settings saved" });
 
@@ -37,6 +39,8 @@ export function BucketRules({ bucket }: { bucket: Bucket }) {
 function Protection({ bucket, settings }: { bucket: Bucket; settings: BucketSettings }) {
   const change = useChangeBucketSettings(bucket.id);
   const [confirm, confirmDialog] = useConfirm();
+  const canUpdate = useCan("buckets.update");
+  const canPublish = useCan("buckets.publish");
   const failed = { onSuccess: saved, onError: (e: Error) => sayFailed("Could not save", e) };
 
   const setPublic = async (on: boolean) => {
@@ -58,14 +62,14 @@ function Protection({ bucket, settings }: { bucket: Bucket; settings: BucketSett
       </CardHeader>
       <CardContent className="grid divide-y *:py-4 *:first:pt-0 *:last:pb-0">
         <Row id="versioning" title="Keep older versions" text={`A file that is replaced or deleted can be brought back. Versions count towards the size of the bucket.${settings.objectLock ? " Object lock is on, so this stays on." : ""}`}>
-          <Switch id="versioning" checked={settings.versioning === "on"} disabled={change.isPending || settings.objectLock} onCheckedChange={(on) => change.mutate({ versioning: on }, failed)} />
+          <Switch id="versioning" checked={settings.versioning === "on"} disabled={change.isPending || settings.objectLock || !canUpdate} onCheckedChange={(on) => change.mutate({ versioning: on }, failed)} />
         </Row>
         <Row
           id="public"
           title="Public files"
           text={settings.access === "custom" ? "This bucket has a policy that was set over S3. Turn this off to remove it and make every file private." : "Anyone can open a file by its address. Off, files are private and shared with links."}
         >
-          <Switch id="public" checked={settings.access !== "private"} disabled={change.isPending} onCheckedChange={(on) => void setPublic(on)} />
+          <Switch id="public" checked={settings.access !== "private"} disabled={change.isPending || !canPublish} onCheckedChange={(on) => void setPublic(on)} />
         </Row>
         <div className="text-sm">
           <p className="font-medium">Encryption</p>
@@ -124,6 +128,7 @@ function Expiry({ bucketId, settings }: { bucketId: string; settings: BucketSett
           <CardDescription>In days. Leave a field empty to keep files forever.</CardDescription>
         </CardHeader>
         <CardContent>
+          <Editable permission="buckets.update">
           <FieldGroup className="sm:flex-row">
             <Field>
               <FieldLabel htmlFor="expire-files">Files, after</FieldLabel>
@@ -136,13 +141,16 @@ function Expiry({ bucketId, settings }: { bucketId: string; settings: BucketSett
               <FieldDescription>Counted from when they were replaced or deleted</FieldDescription>
             </Field>
           </FieldGroup>
+          </Editable>
           {!!settings.otherRules.length && <p className="mt-3 text-sm text-muted-foreground">Also in force, set over S3: {settings.otherRules.join(", ")}</p>}
           {change.error && <FieldError className="mt-3">{change.error.message}</FieldError>}
         </CardContent>
         <CardFooter className="justify-end">
-          <Button type="submit" disabled={!changed || change.isPending}>
-            {change.isPending ? "Saving…" : "Save"}
-          </Button>
+          <SaveOr permission="buckets.update">
+            <Button type="submit" disabled={!changed || change.isPending}>
+              {change.isPending ? "Saving…" : "Save"}
+            </Button>
+          </SaveOr>
         </CardFooter>
       </Card>
       {confirmDialog}

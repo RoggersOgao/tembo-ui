@@ -3,7 +3,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { DeleteAccount, DevicesList, ExportData, SessionsList, TwoFactorSetup, useAuth } from "@intellisirn/auth-next/client";
-import { useIsAdmin } from "@/hooks/use-account";
+import { useCan } from "@/hooks/use-account";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { ToggleGroup, ToggleGroupItem } from "@workspace/ui/components/toggle-group";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,7 +18,7 @@ const THEMES = [
 
 export function AccountSettings() {
   const { user, refreshUser } = useAuth();
-  const admin = useIsAdmin();
+  const canEncrypt = useCan("encryption.manage");
   const { theme = "system", setTheme } = useTheme();
   return (
     <>
@@ -61,7 +61,8 @@ export function AccountSettings() {
         <SessionsList />
         <DevicesList />
         <ExportData />
-        {admin && <ServerSettings />}
+        {/* KMS keys: for a role that manages encryption */}
+        {canEncrypt && <ServerSettings />}
         <section aria-labelledby="delete-account-note" className="grid gap-2">
           <p id="delete-account-note" className="text-sm text-muted-foreground">
             Deleting your account also deletes everything you keep here: every bucket and file, older versions, backups

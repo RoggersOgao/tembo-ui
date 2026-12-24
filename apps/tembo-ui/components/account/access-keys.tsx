@@ -20,6 +20,7 @@ import { SCOPES, type AccessKey } from "@/lib/api/account.api";
 import { sayFailed } from "@/lib/fail";
 import { formatDate, timeAgo } from "@/lib/format";
 import { CreateKeyDialog } from "./create-key-dialog";
+import { useCan } from "@/hooks/use-account";
 
 const NONE: AccessKey[] = [];
 const expired = (k: AccessKey) => !!k.expiresAt && new Date(k.expiresAt) < new Date();
@@ -51,7 +52,7 @@ const exported: readonly ExportColumn<AccessKey>[] = [
   { header: "Created", value: (k) => k.createdAt },
 ];
 
-const columnsFor = (revoke: (key: AccessKey) => void): Col<AccessKey>[] => [
+const columnsFor = (revoke: (key: AccessKey) => void, canRevoke: boolean): Col<AccessKey>[] => [
   {
     id: "name",
     header: "Name",
@@ -102,11 +103,12 @@ const columnsFor = (revoke: (key: AccessKey) => void): Col<AccessKey>[] => [
     header: () => <span className="sr-only">Actions</span>,
     enableHiding: false,
     size: 48,
-    cell: ({ row }) => (
-      <Button variant="ghost" size="icon-sm" aria-label={`Revoke ${row.original.name}`} onClick={() => revoke(row.original)}>
-        <Trash2 aria-hidden="true" />
-      </Button>
-    ),
+    cell: ({ row }) =>
+      canRevoke && (
+        <Button variant="ghost" size="icon-sm" aria-label={`Revoke ${row.original.name}`} onClick={() => revoke(row.original)}>
+          <Trash2 aria-hidden="true" />
+        </Button>
+      ),
   },
 ];
 
@@ -122,6 +124,8 @@ export function AccessKeys() {
   const { mutate } = useRevokeAccessKey();
   const [creating, setCreating] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
+  const canRevoke = useCan("access-keys.revoke");
+  const canCreate = useCan("access-keys.create");
   const table = useDataTable({ rows: data ?? NONE, searchOf: (k) => `${k.name} ${k.keyPrefix} ${k.s3AccessKeyId ?? ""}`, sorts, filters });
 
   const columns = useMemo(
@@ -132,10 +136,10 @@ export function AccessKeys() {
           onSuccess: () => void toast.add({ type: "success", title: `${key.name} revoked` }),
           onError: (e) => sayFailed("Could not revoke the key", e),
         });
-      }),
-    [confirm, mutate],
+      }, canRevoke),
+    [confirm, mutate, canRevoke],
   );
-  const button = (
+  const button = canCreate && (
     <Button onClick={() => setCreating(true)}>
       <KeyRound aria-hidden="true" /> Create key
     </Button>

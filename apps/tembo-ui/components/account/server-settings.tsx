@@ -10,6 +10,7 @@ import { Switch } from "@workspace/ui/components/switch";
 import { toast } from "@workspace/ui/components/toast";
 import { useAddRemote, useCreateKmsKey, useEnableKmsKey, useKmsKeys, useRemotes, useRemoveRemote } from "@/hooks/use-buckets";
 import { formatDateTime } from "@/lib/format";
+import { useCan, useIsAdmin } from "@/hooks/use-account";
 
 /**
  * KMS keys. Changing them is for the people who run this server; the server says no to anyone else, and the message is
@@ -26,6 +27,8 @@ function KmsKeys() {
   const [id, setId] = useState("");
   const [description, setDescription] = useState("");
   const [everyone, setEveryone] = useState(false);
+  // Keys for everybody are for the people who run the server
+  const admin = useIsAdmin();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     create.mutate(
@@ -77,10 +80,12 @@ function KmsKeys() {
               <Input id="kms-description" value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
           </FieldGroup>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={everyone} onChange={(e) => setEveryone(e.target.checked)} />
-            For everybody on this server (for the people who run it)
-          </label>
+          {admin && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={everyone} onChange={(e) => setEveryone(e.target.checked)} />
+              For everybody on this server (for the people who run it)
+            </label>
+          )}
           {create.error && <FieldError>{create.error.message}</FieldError>}
           <Button type="submit" variant="outline" className="justify-self-start" disabled={create.isPending}>
             <Plus aria-hidden="true" /> Make a key
@@ -96,6 +101,8 @@ export function Remotes() {
   const remotes = useRemotes();
   const add = useAddRemote();
   const remove = useRemoveRemote();
+  // Seeing the servers is enough for Replication; adding and removing them needs replication.manage
+  const canManage = useCan("replication.manage");
   const [form, setForm] = useState({ name: "", endpoint: "", region: "", accessKeyId: "", secretAccessKey: "" });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const submit = (e: FormEvent) => {
@@ -125,13 +132,17 @@ export function Remotes() {
                     <p className="font-medium">{r.name}</p>
                     <p className="break-all text-muted-foreground">{r.endpoint} · {r.region} · key {r.accessKeyId}{r.owner ? "" : " · for everybody"}</p>
                   </div>
-                  <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${r.name}`} disabled={remove.isPending} onClick={() => remove.mutate(r.name)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
+                  {canManage && (
+                    <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${r.name}`} disabled={remove.isPending} onClick={() => remove.mutate(r.name)}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
           )}
+          {canManage && (
+          <>
           <FieldGroup className="sm:flex-row">
             <Field>
               <FieldLabel htmlFor="remote-name">Name</FieldLabel>
@@ -156,12 +167,17 @@ export function Remotes() {
               <Input id="remote-region" placeholder="us-east-1" value={form.region} onChange={set("region")} />
             </Field>
           </FieldGroup>
+          </>
+          )}
+          {!canManage && !remotes.data?.length && <p className="text-muted-foreground">No servers yet.</p>}
           {add.error && <FieldError>{add.error.message}</FieldError>}
           {remove.error && <FieldError>{remove.error.message}</FieldError>}
         </CardContent>
-        <CardFooter className="justify-end">
-          <Button type="submit" disabled={add.isPending}>{add.isPending ? "Checking…" : "Add server"}</Button>
-        </CardFooter>
+        {canManage && (
+          <CardFooter className="justify-end">
+            <Button type="submit" disabled={add.isPending}>{add.isPending ? "Checking…" : "Add server"}</Button>
+          </CardFooter>
+        )}
       </Card>
     </form>
   );

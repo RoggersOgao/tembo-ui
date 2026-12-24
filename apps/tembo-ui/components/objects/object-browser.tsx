@@ -43,6 +43,7 @@ import { UploadDialog } from "./upload-dialog"
 import { ObjectSheet } from "./object-sheet"
 import { PathBar } from "./path-bar"
 import { ShareDialog } from "./share-dialog"
+import { useCan } from "@/hooks/use-account"
 
 const isFolder = (e: Entry) => e.kind === "folder"
 
@@ -195,14 +196,18 @@ export function ObjectBrowser({
     },
     [bucket.id, deleteEntries]
   )
+  const canUpload = useCan("files.upload")
+  const canShare = useCan("files.share")
+  const canDelete = useCan("files.delete")
   const columns = useMemo(
     () =>
       entryColumns(
         bucket.id,
         (key) => `/buckets/${bucket.id}?path=${encodeURIComponent(key)}`,
-        act
+        act,
+        { share: canShare, delete: canDelete }
       ),
-    [bucket.id, act]
+    [bucket.id, act, canShare, canDelete]
   )
 
   const existingSizes = useMemo(
@@ -260,13 +265,16 @@ export function ObjectBrowser({
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
+    if (!canUpload) return
     depth.current = 0
     setDragging(false)
     readDrop(e.dataTransfer).then(send, () =>
       sayFailed("Could not read what you dropped", null)
     )
   }
-  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files")
+  // Only a role that may upload can drop files here
+  const hasFiles = (e: DragEvent) =>
+    canUpload && e.dataTransfer.types.includes("Files")
 
   if (error && !data)
     return (
@@ -295,14 +303,16 @@ export function ObjectBrowser({
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <PathBar root="All files" path={path} href={href} />
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setNewFolder(true)}>
-            <FolderPlus aria-hidden="true" /> New folder
-          </Button>
-          <Button onClick={() => setUploading(true)}>
-            <Upload aria-hidden="true" /> Upload
-          </Button>
-        </div>
+        {canUpload && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setNewFolder(true)}>
+              <FolderPlus aria-hidden="true" /> New folder
+            </Button>
+            <Button onClick={() => setUploading(true)}>
+              <Upload aria-hidden="true" /> Upload
+            </Button>
+          </div>
+        )}
       </div>
 
       <DataTable
@@ -331,10 +341,14 @@ export function ObjectBrowser({
               <p className="text-base font-medium text-foreground">
                 {path ? "This folder is empty" : "This bucket is empty"}
               </p>
-              <p>Drop files here, or choose them from your computer.</p>
-              <Button variant="outline" onClick={() => setUploading(true)}>
-                <Upload aria-hidden="true" /> Choose files
-              </Button>
+              {canUpload && (
+                <>
+                  <p>Drop files here, or choose them from your computer.</p>
+                  <Button variant="outline" onClick={() => setUploading(true)}>
+                    <Upload aria-hidden="true" /> Choose files
+                  </Button>
+                </>
+              )}
             </div>
           )
         }
@@ -411,16 +425,19 @@ export function ObjectBrowser({
               }
             : undefined
         }
-        selectionActions={(selected, clear) => (
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={isDeleting}
-            onClick={() => void deleteEntries(selected, clear)}
-          >
-            <Trash2 aria-hidden="true" /> {isDeleting ? "Deleting…" : "Delete"}
-          </Button>
-        )}
+        selectionActions={(selected, clear) =>
+          canDelete && (
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => void deleteEntries(selected, clear)}
+            >
+              <Trash2 aria-hidden="true" />{" "}
+              {isDeleting ? "Deleting…" : "Delete"}
+            </Button>
+          )
+        }
         toolbar={{
           searchPlaceholder: "Search this folder…",
           search: table.search,

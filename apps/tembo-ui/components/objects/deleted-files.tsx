@@ -21,6 +21,7 @@ import {
 import type { DeletedFile } from "@/lib/api/storage.api"
 import { sayFailed } from "@/lib/fail"
 import { baseName, formatBytes, formatDateTime } from "@/lib/format"
+import { useCan } from "@/hooks/use-account"
 
 const SORTS: readonly SortDef<DeletedFile>[] = [
   {
@@ -49,6 +50,7 @@ export function DeletedFiles({ bucketId }: { bucketId: string }) {
   const { mutate: purge, isPending: purging } = usePurgeVersions(bucketId)
   const { mutate: empty, isPending: emptying } = useEmptyDeleted(bucketId)
   const [confirm, confirmDialog] = useConfirm()
+  const canPurge = useCan("files.purge")
   const busy = restoring || purging || emptying
   const files = useMemo(
     () => (data?.pages ?? []).flatMap((p) => p.files),
@@ -135,20 +137,22 @@ export function DeletedFiles({ bucketId }: { bucketId: string }) {
             >
               <History aria-hidden="true" /> Restore
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={busy}
-              aria-label={`Delete ${baseName(f.key)} for good`}
-              onClick={() => void remove(f)}
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
+            {canPurge && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={busy}
+                aria-label={`Delete ${baseName(f.key)} for good`}
+                onClick={() => void remove(f)}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            )}
           </span>
         ),
       },
     ]
-  }, [busy, confirm, purge, restore])
+  }, [busy, canPurge, confirm, purge, restore])
 
   if (error && !data)
     return (
@@ -181,7 +185,7 @@ export function DeletedFiles({ bucketId }: { bucketId: string }) {
 
   return (
     <>
-      {files.length > 0 && (
+      {canPurge && files.length > 0 && (
         <div className="flex justify-end">
           <Button
             variant="outline"

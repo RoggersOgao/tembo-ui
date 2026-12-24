@@ -10,8 +10,8 @@ import { Input } from "@workspace/ui/components/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { CopyButton } from "@/components/common/copy-button";
-import { useConnection, useCreateAccessKey } from "@/hooks/use-account";
-import { SCOPES, type NewAccessKey, type Scope } from "@/lib/api/account.api";
+import { useConnection, useCreateAccessKey, usePermissions } from "@/hooks/use-account";
+import { SCOPE_NEEDS, SCOPES, type NewAccessKey, type Scope } from "@/lib/api/account.api";
 
 const TIMES = [
   { value: "30", label: "30 days" },
@@ -32,7 +32,12 @@ function KeyForm({ onClose }: { onClose: () => void }) {
   const create = useCreateAccessKey();
   const [name, setName] = useState("");
   const [time, setTime] = useState("90");
-  const [scopes, setScopes] = useState<Scope[]>(["bucket:read", "object:read", "object:write"]);
+  const { can } = usePermissions();
+  // Only what the person may do themselves is offered, and ticked to start with as before
+  const offered = SCOPES.filter((s) => can(SCOPE_NEEDS[s.value]));
+  const [scopes, setScopes] = useState<Scope[]>(() =>
+    (["bucket:read", "object:read", "object:write"] as const).filter((s) => can(SCOPE_NEEDS[s])),
+  );
 
   if (create.data) return <Secrets created={create.data} onClose={onClose} />;
 
@@ -55,7 +60,7 @@ function KeyForm({ onClose }: { onClose: () => void }) {
         <FieldSet>
           <FieldLegend variant="label">What it may do</FieldLegend>
           <div className="grid gap-3 sm:grid-cols-2">
-            {SCOPES.map((s) => (
+            {offered.map((s) => (
               <Field key={s.value} orientation="horizontal">
                 <Checkbox
                   id={`scope-${s.value}`}

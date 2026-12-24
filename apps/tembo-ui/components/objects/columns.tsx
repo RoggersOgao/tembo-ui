@@ -57,7 +57,9 @@ export const entryExport: readonly ExportColumn<Entry>[] = [
 export const entryColumns = (
   bucketId: string,
   folderHref: (key: string) => string,
-  act: (entry: Entry, action: EntryAction) => void
+  act: (entry: Entry, action: EntryAction) => void,
+  /** What the person's role allows: the menu leaves out the rest */
+  may: { share: boolean; delete: boolean }
 ): Col<Entry>[] => [
   selectColumn<Entry>(),
   {
@@ -149,18 +151,22 @@ export const entryColumns = (
               <DropdownMenuItem onClick={() => act(e, "download")}>
                 <Download aria-hidden="true" /> Download
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => act(e, "share")}>
-                <Link2 aria-hidden="true" /> Share link
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              {may.share && (
+                <DropdownMenuItem onClick={() => act(e, "share")}>
+                  <Link2 aria-hidden="true" /> Share link
+                </DropdownMenuItem>
+              )}
+              {may.delete && <DropdownMenuSeparator />}
             </>
           )}
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => act(e, "delete")}
-          >
-            <Trash2 aria-hidden="true" /> Delete
-          </DropdownMenuItem>
+          {may.delete && (
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => act(e, "delete")}
+            >
+              <Trash2 aria-hidden="true" /> Delete
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     ),

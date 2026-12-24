@@ -60,6 +60,8 @@ import { useBuckets } from "@/hooks/use-buckets"
 import type { Backup, Bucket } from "@/lib/api/storage.api"
 import { sayFailed } from "@/lib/fail"
 import { formatBytes, formatDateTime, plural, timeAgo } from "@/lib/format"
+import { Can } from "@/components/common/can"
+import { useCan } from "@/hooks/use-account"
 
 const KINDS: Record<Backup["kind"], string> = {
   manual: "Made by hand",
@@ -97,12 +99,14 @@ export function BackupsPage() {
         title="Backups"
         description="Copies of every file in a bucket at one time. Put back what a bucket has lost, or all of it."
       >
-        <Button
-          onClick={() => setMaking(true)}
-          disabled={!buckets.data?.length}
-        >
-          <Plus aria-hidden="true" /> Back up a bucket
-        </Button>
+        <Can permission="backups.create">
+          <Button
+            onClick={() => setMaking(true)}
+            disabled={!buckets.data?.length}
+          >
+            <Plus aria-hidden="true" /> Back up a bucket
+          </Button>
+        </Can>
       </PageHeader>
 
       {backups.error ? (
@@ -178,22 +182,26 @@ export function BackupsPage() {
                 >
                   <Eye aria-hidden="true" /> Files
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={() => setRestoring(b)}
-                  disabled={b.status !== "done" || b.files === 0}
-                >
-                  <ArchiveRestore aria-hidden="true" /> Restore
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Delete ${b.label}`}
-                  onClick={() => void drop(b)}
-                  disabled={b.status === "running"}
-                >
-                  <Trash2 aria-hidden="true" />
-                </Button>
+                <Can permission="backups.restore">
+                  <Button
+                    size="sm"
+                    onClick={() => setRestoring(b)}
+                    disabled={b.status !== "done" || b.files === 0}
+                  >
+                    <ArchiveRestore aria-hidden="true" /> Restore
+                  </Button>
+                </Can>
+                <Can permission="backups.delete">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Delete ${b.label}`}
+                    onClick={() => void drop(b)}
+                    disabled={b.status === "running"}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </Can>
               </div>
             </li>
           ))}
@@ -252,6 +260,8 @@ const EVERY = [
 function ScheduleRow({ bucket }: { bucket: Bucket }) {
   const schedule = useBackupSchedule(bucket.id)
   const save = useSetBackupSchedule(bucket.id)
+  // Others see the schedule but cannot change it
+  const locked = !useCan("backups.schedule")
   const set = (everyHours: number, keep: number) =>
     save.mutate(
       { everyHours, keep },
@@ -286,7 +296,7 @@ function ScheduleRow({ bucket }: { bucket: Bucket }) {
           <NativeSelect
             aria-label={`How often ${bucket.name} is backed up`}
             value={String(s.everyHours)}
-            disabled={save.isPending}
+            disabled={save.isPending || locked}
             onChange={(e) => set(Number(e.target.value), s.keep)}
           >
             {EVERY.map(([hours, label]) => (
@@ -305,7 +315,7 @@ function ScheduleRow({ bucket }: { bucket: Bucket }) {
             <NativeSelect
               aria-label={`How many scheduled backups of ${bucket.name} to keep`}
               value={String(s.keep)}
-              disabled={!s.everyHours || save.isPending}
+              disabled={!s.everyHours || save.isPending || locked}
               onChange={(e) => set(s.everyHours, Number(e.target.value))}
             >
               {[3, 7, 14, 30].map((n) => (

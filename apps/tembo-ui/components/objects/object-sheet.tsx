@@ -26,6 +26,7 @@ import { hasThumbnail, previewOf } from "./file-kind"
 import { FileThumb } from "./file-thumb"
 import { ObjectStorage } from "./object-storage"
 import { Versions } from "./versions"
+import { Can } from "@/components/common/can"
 
 interface Props {
   bucketId: string
@@ -54,19 +55,23 @@ export function ObjectSheet({ bucketId, entry, onClose, onAction }: Props) {
               <Button onClick={() => onAction(entry, "download")}>
                 <Download aria-hidden="true" /> Download
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => onAction(entry, "share")}
-              >
-                <Link2 aria-hidden="true" /> Share link
-              </Button>
-              <Button
-                variant="destructive"
-                className="ml-auto"
-                onClick={() => onAction(entry, "delete")}
-              >
-                <Trash2 aria-hidden="true" /> Delete
-              </Button>
+              <Can permission="files.share">
+                <Button
+                  variant="outline"
+                  onClick={() => onAction(entry, "share")}
+                >
+                  <Link2 aria-hidden="true" /> Share link
+                </Button>
+              </Can>
+              <Can permission="files.delete">
+                <Button
+                  variant="destructive"
+                  className="ml-auto"
+                  onClick={() => onAction(entry, "delete")}
+                >
+                  <Trash2 aria-hidden="true" /> Delete
+                </Button>
+              </Can>
             </SheetFooter>
           </>
         )}
@@ -160,11 +165,13 @@ function Body({
               </div>
             </div>
           )}
-          <ObjectStorage
-            bucketId={bucketId}
-            file={data}
-            onRenamed={onRenamed}
-          />
+          <Can permission="files.update">
+            <ObjectStorage
+              bucketId={bucketId}
+              file={data}
+              onRenamed={onRenamed}
+            />
+          </Can>
           <Versions bucketId={bucketId} objectKey={entry.key} />
         </div>
       )}

@@ -3,11 +3,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth, useAuthClient } from "@intellisirn/auth-next/client";
 import { accountApi, type ActivityQuery } from "@/lib/api/account.api";
+import { holds, type Permission } from "@/lib/permissions";
 import { accountKeys } from "@/lib/query-keys";
 
 export const useMe = () => useQuery({ queryKey: accountKeys.me, queryFn: ({ signal }) => accountApi.me(signal), staleTime: 60_000 });
 /** Whether the person runs this server. False until it is known, so nothing admin-only flashes up first. */
 export const useIsAdmin = () => useMe().data?.admin === true;
+/** Whether the person's role allows this. False until it is known, so nothing they cannot use flashes up first. */
+export const useCan = (permission: Permission) => holds(useMe().data?.permissions, permission);
+/** The whole check, for lists of things that each need a permission (the sidebar, the command menu). */
+export function usePermissions() {
+  const { data, isPending } = useMe();
+  return { known: !isPending, can: (permission: Permission) => holds(data?.permissions, permission) };
+}
 
 export const useAccessKeys = () => useQuery({ queryKey: accountKeys.keys, queryFn: ({ signal }) => accountApi.keys(signal) });
 
