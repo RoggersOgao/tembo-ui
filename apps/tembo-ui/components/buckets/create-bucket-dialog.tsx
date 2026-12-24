@@ -9,12 +9,15 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@wo
 import { Input } from "@workspace/ui/components/input";
 import { useCreateBucket } from "@/hooks/use-buckets";
 import { ApiError } from "@/lib/api/client";
+import { useCan } from "@/hooks/use-account";
 
 const NAME = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const NAME_RULE = "3 to 63 lowercase letters, numbers, dots and hyphens, starting and ending with a letter or number.";
 
 export function CreateBucketDialog({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
+  // Not shown at all to a role that cannot create buckets
+  if (!useCan("buckets.create")) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger

@@ -5,11 +5,21 @@ import { emptyBucket } from '../../queues/storage/storage-queue';
 import { ActivityService } from '../../services/account/activity.service';
 import { BucketService, type SettingsChange } from '../../services/storage/bucket.service';
 import { STORAGE_CLASSES, type CorsRule, type Notification } from '../../services/storage/engine';
-import { badRequest } from '../../utils/http-error';
+import type { Permission } from '../../config/permissions';
+import { may } from '../../middlewares/auth.middleware';
+import { badRequest, forbidden } from '../../utils/http-error';
 import { param } from '../../utils/param';
 import { checkBody } from '../../utils/validate';
 
 const LIMITS = { maxSizeGb: 'optional|number|integer|min:1|max:100000', objectLimit: 'optional|number|integer|min:1|max:100000000' };
+
+/** The bucket settings that need more than `buckets.update`. */
+const SETTING_NEEDS: Record<string, Permission> = {
+    publicRead: 'buckets.publish',
+    website: 'buckets.publish',
+    copyTo: 'replication.manage',
+    defaultEncryption: 'encryption.manage',
+};
 
 export class BucketController {
     static overview = async (req: Request, res: Response) => {
@@ -60,6 +70,11 @@ export class BucketController {
         const input: SettingsChange = { ...flat, ...readNested(req.body as Record<string, unknown>) };
         const changes = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
         if (!Object.keys(changes).length) throw badRequest('Nothing to change');
+        // Each setting needs what the role says about it; the rest are the bucket's rules
+        for (const field of Object.keys(changes)) {
+            const needs = SETTING_NEEDS[field] ?? 'buckets.update';
+            if (!may(req.user, needs)) throw forbidden('Your role does not allow changing this setting.', field);
+        }
         const { name, settings } = await BucketService.changeSettings(req.user!.id, param(req, 'bucketId'), input);
         await ActivityService.record(req, 'bucket.update', { type: 'bucket', id: param(req, 'bucketId'), name }, changes as Record<string, never>);
         res.json(createSuccessResponse(settings, 'Settings saved'));

@@ -2,8 +2,10 @@ import type { Request, Response } from 'express';
 import { createPaginatedResponse, createSuccessResponse } from '@intellisirn/api-utils';
 
 import { ENV, s3KeysEnabled } from '../../config/config';
-import { isAdmin } from '../../middlewares/auth.middleware';
-import { AccessKeyService } from '../../services/account/access-key.service';
+import { SCOPE_NEEDS } from '../../config/permissions';
+import { isAdmin, may } from '../../middlewares/auth.middleware';
+import { forbidden } from '../../utils/http-error';
+import { AccessKeyService, SCOPES, type Scope } from '../../services/account/access-key.service';
 import { ActivityService, type ActivityQuery } from '../../services/account/activity.service';
 import { NotificationService } from '../../services/account/notification.service';
 import { createSocketTicket } from '../../sockets/ws-server';
@@ -22,15 +24,18 @@ export class AccountController {
             scopes: 'required|array',
             expiresInDays: 'optional|number|integer|min:1|max:3650',
         });
+        // A key can do no more than the person who makes it
+        const beyond = input.scopes.filter((s): s is Scope => SCOPES.includes(s as Scope) && !may(req.user, SCOPE_NEEDS[s as Scope]));
+        if (beyond.length) throw forbidden(`Your role does not allow a key that can ${beyond.join(', ')}`, 'scopes');
         const created = await AccessKeyService.create(req.user!.id, input);
         await ActivityService.record(req, 'key.create', { type: 'key', id: created.key.id, name: created.key.name });
         res.status(201).set('Cache-Control', 'no-store').json(createSuccessResponse(created, 'Access key created'));
     };
 
-    /** Who is signed in, and whether they run the server: the dashboard shows the server's own pages only to them. */
+    /** Who is signed in, whether they run the server, and what their role lets them do: the dashboard shows only that. */
     static me = async (req: Request, res: Response) => {
-        const { id, email, name } = req.user!;
-        res.json(createSuccessResponse({ id, email, name, admin: isAdmin(req.user) }));
+        const { id, email, name, permissions = [] } = req.user!;
+        res.json(createSuccessResponse({ id, email, name, admin: isAdmin(req.user), permissions }));
     };
 
     /** Where programs connect to: shown in the dashboard and filled into its code examples. */

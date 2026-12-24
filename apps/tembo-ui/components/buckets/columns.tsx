@@ -8,6 +8,7 @@ import type { FilterDef, SortDef } from "@/components/data-table/use-data-table"
 import { formatDate, formatNumber } from "@/lib/format";
 import type { Bucket } from "@/lib/api/storage.api";
 import { UsageBar } from "./usage-bar";
+import { useCan } from "@/hooks/use-account";
 
 export const bucketSorts: readonly SortDef<Bucket>[] = [
   { id: "name", compare: (a, b) => a.name.localeCompare(b.name) },
@@ -83,6 +84,8 @@ export const bucketColumns = (onRemove: (bucket: Bucket, action: "empty" | "dele
 
 /** What can be done with a bucket, from its row in the list or its folder. */
 export function BucketActions({ bucket, onRemove }: { bucket: Bucket; onRemove: (bucket: Bucket, action: "empty" | "delete") => void }) {
+  // Emptying and deleting only for a role that may
+  const removable = useCan("buckets.delete");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -96,13 +99,17 @@ export function BucketActions({ bucket, onRemove }: { bucket: Bucket; onRemove: 
         <DropdownMenuItem render={<Link href={`/buckets/${bucket.id}?tab=settings`} />}>
           <Settings aria-hidden="true" /> Settings
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={bucket.objectCount === 0} onClick={() => onRemove(bucket, "empty")}>
-          <ArchiveX aria-hidden="true" /> Empty
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onClick={() => onRemove(bucket, "delete")}>
-          <Trash2 aria-hidden="true" /> Delete
-        </DropdownMenuItem>
+        {removable && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={bucket.objectCount === 0} onClick={() => onRemove(bucket, "empty")}>
+              <ArchiveX aria-hidden="true" /> Empty
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={() => onRemove(bucket, "delete")}>
+              <Trash2 aria-hidden="true" /> Delete
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

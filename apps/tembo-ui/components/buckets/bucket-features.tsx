@@ -11,6 +11,8 @@ import { Switch } from "@workspace/ui/components/switch";
 import { toast } from "@workspace/ui/components/toast";
 import { useBuckets, useChangeBucketSettings, useKmsKeys, useRemotes } from "@/hooks/use-buckets";
 import { STORAGE_CLASSES, type Bucket, type BucketSettings, type CorsRule, type DefaultEncryption, type Notification, type SettingsChange } from "@/lib/api/storage.api";
+import { Editable, SaveOr } from "@/components/common/can";
+import type { Permission } from "@/lib/permissions";
 
 const saved = () => void toast.add({ type: "success", title: "Settings saved" });
 const list = (text: string) =>
@@ -29,8 +31,11 @@ function SettingCard({
   dirty,
   children,
   error,
+  permission = "buckets.update",
 }: {
   title: string;
+  /** What the person's role must allow to change this setting (docs/PERMISSIONS.md) */
+  permission?: Permission;
   description: string;
   bucketId: string;
   change: () => SettingsChange | null;
@@ -61,13 +66,15 @@ function SettingCard({
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
-          {children}
+          <Editable permission={permission}>{children}</Editable>
           {shown && <FieldError className="mt-3">{shown}</FieldError>}
         </CardContent>
         <CardFooter className="justify-end">
-          <Button type="submit" disabled={!dirty || save.isPending}>
-            {save.isPending ? "Saving…" : "Save"}
-          </Button>
+          <SaveOr permission={permission}>
+            <Button type="submit" disabled={!dirty || save.isPending}>
+              {save.isPending ? "Saving…" : "Save"}
+            </Button>
+          </SaveOr>
         </CardFooter>
       </Card>
     </form>
@@ -131,6 +138,7 @@ function Encryption({ bucketId, settings }: { bucketId: string; settings: Bucket
   return (
     <SettingCard
       title="Encryption of new files"
+      permission="encryption.manage"
       description={
         settings.encrypted && settings.defaultEncryption.kind === "none"
           ? "The server encrypts every new file with its own key. A KMS key gives this bucket a key of its own, which can be turned off."
@@ -178,6 +186,7 @@ export function CopyTo({ bucket, settings, title = "Replication" }: { bucket: Bu
   return (
     <SettingCard
       title={title}
+      permission="replication.manage"
       description="Every new file is copied to another bucket too, on this server or another. Both buckets have to keep older versions. Deletions are not copied."
       bucketId={bucket.id}
       dirty={next !== settings.copyTo}
@@ -233,6 +242,7 @@ function Website({ bucket, settings }: { bucket: Bucket; settings: BucketSetting
   return (
     <SettingCard
       title="Web site"
+      permission="buckets.publish"
       description={`Serve the files as a web site, at ${bucket.name}. followed by the server's web site domain. Pages are only shown to everyone when the bucket's files are public.`}
       bucketId={bucket.id}
       dirty={!same(next, settings.website)}

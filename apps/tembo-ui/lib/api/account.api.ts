@@ -1,4 +1,5 @@
 import { api, query } from "./client";
+import type { Permission } from "@/lib/permissions";
 
 export const SCOPES = [
   { value: "bucket:read", label: "See buckets", hint: "List buckets with their size and limits" },
@@ -7,6 +8,13 @@ export const SCOPES = [
   { value: "object:write", label: "Change files", hint: "Upload and delete files, create folders" },
 ] as const;
 export type Scope = (typeof SCOPES)[number]["value"];
+/** What a key's scope needs its maker's role to allow: a key can do no more than the person who makes it. */
+export const SCOPE_NEEDS: Record<Scope, Permission> = {
+  "bucket:read": "buckets.view",
+  "bucket:write": "buckets.update",
+  "object:read": "files.view",
+  "object:write": "files.upload",
+};
 
 export interface AccessKey {
   id: string;
@@ -26,12 +34,16 @@ export interface NewAccessKey {
   secret: string;
   s3: { accessKeyId: string; secretAccessKey: string } | null;
 }
-/** Who is signed in. `admin`: they run this server, so they see its own pages too. */
+/**
+ * Who is signed in. `admin`: they run this server, so they see its own pages too. `permissions`: what their role lets
+ * them do (lib/permissions.ts), `["*"]` for everything.
+ */
 export interface Me {
   id: string;
   email: string | null;
   name: string | null;
   admin: boolean;
+  permissions: string[];
 }
 
 export interface Connection {

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { AccountController } from '../../controllers/account/account.controller';
-import { authMiddleware, requireSession } from '../../middlewares/auth.middleware';
+import { authMiddleware, requirePermission as can, requireSession } from '../../middlewares/auth.middleware';
 import { createRateLimit, generalRateLimit } from '../../middlewares/rate-limit.middleware';
 import { route } from '../../utils/http-error';
 
@@ -9,14 +9,14 @@ import { route } from '../../utils/http-error';
 const router = Router();
 router.use(authMiddleware, requireSession, generalRateLimit);
 
-router.get('/access-keys', route(AccountController.listKeys));
-router.post('/access-keys', createRateLimit, route(AccountController.createKey));
-router.delete('/access-keys/:keyId', route(AccountController.revokeKey));
+router.get('/access-keys', can('access-keys.view'), route(AccountController.listKeys));
+router.post('/access-keys', can('access-keys.create'), createRateLimit, route(AccountController.createKey));
+router.delete('/access-keys/:keyId', can('access-keys.revoke'), route(AccountController.revokeKey));
 
 router.get('/me', route(AccountController.me));
 router.get('/connection', route(AccountController.connection));
 
-router.get('/activity', route(AccountController.activity));
+router.get('/activity', can('activity.view'), route(AccountController.activity));
 
 router.get('/notifications', route(AccountController.notifications));
 router.post('/notifications/read-all', route(AccountController.readAllNotifications));

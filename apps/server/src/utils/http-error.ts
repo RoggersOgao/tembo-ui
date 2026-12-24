@@ -18,6 +18,7 @@ export class HttpError extends Error {
 export const notFound = (what: string) => new HttpError(ErrorCode.NOT_FOUND, `${what} not found`);
 export const conflict = (message: string, field?: string) => new HttpError(ErrorCode.CONFLICT, message, field);
 export const badRequest = (message: string, field?: string) => new HttpError(ErrorCode.BAD_REQUEST, message, field);
+export const forbidden = (message: string, field?: string) => new HttpError(ErrorCode.FORBIDDEN, message, field);
 
 export function sendError(res: Response, error: HttpError): void {
     const body = createErrorResponse(error.code, { message: error.message, field: error.field });

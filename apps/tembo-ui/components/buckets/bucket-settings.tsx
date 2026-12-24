@@ -14,6 +14,7 @@ import { formatDateTime, plural } from "@/lib/format";
 import { BucketRules } from "./bucket-rules";
 import { RemoveBucketDialog } from "./remove-bucket-dialog";
 import { UsageBar } from "./usage-bar";
+import { Can, Editable, SaveOr } from "@/components/common/can";
 
 export function BucketSettings({ bucket }: { bucket: Bucket }) {
   const router = useRouter();
@@ -48,6 +49,7 @@ export function BucketSettings({ bucket }: { bucket: Bucket }) {
 
       <Limits key={`${bucket.maxSizeGb}-${bucket.objectLimit}`} bucket={bucket} />
 
+      <Can permission="buckets.delete">
       <Card>
         <CardHeader>
           <CardTitle>Remove</CardTitle>
@@ -76,6 +78,7 @@ export function BucketSettings({ bucket }: { bucket: Bucket }) {
           </div>
         </CardContent>
       </Card>
+      </Can>
       <RemoveBucketDialog
         bucket={removing ? bucket : null}
         action={removing ?? "delete"}
@@ -112,6 +115,7 @@ function Limits({ bucket }: { bucket: Bucket }) {
           <CardDescription>Uploads stop when either is reached. You get a message when the bucket is nearly full.</CardDescription>
         </CardHeader>
         <CardContent>
+          <Editable permission="buckets.update">
           <FieldGroup className="sm:flex-row">
             <Field data-invalid={field === "maxSizeGb"}>
               <FieldLabel htmlFor="limit-size">Size, in GB</FieldLabel>
@@ -124,12 +128,15 @@ function Limits({ bucket }: { bucket: Bucket }) {
               <FieldDescription>1 to 100,000,000</FieldDescription>
             </Field>
           </FieldGroup>
+          </Editable>
           {update.error && <FieldError className="mt-3">{update.error.message}</FieldError>}
         </CardContent>
         <CardFooter className="justify-end">
-          <Button type="submit" disabled={!changed || update.isPending}>
-            {update.isPending ? "Saving…" : "Save limits"}
-          </Button>
+          <SaveOr permission="buckets.update">
+            <Button type="submit" disabled={!changed || update.isPending}>
+              {update.isPending ? "Saving…" : "Save limits"}
+            </Button>
+          </SaveOr>
         </CardFooter>
       </Card>
     </form>

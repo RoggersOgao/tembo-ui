@@ -15,6 +15,7 @@ import {
 import type { ObjectVersion } from "@/lib/api/storage.api"
 import { sayFailed } from "@/lib/fail"
 import { formatBytes, formatDateTime } from "@/lib/format"
+import { useCan } from "@/hooks/use-account"
 
 /** The older versions of a file, in a bucket that keeps them. */
 export function Versions({
@@ -28,6 +29,8 @@ export function Versions({
   const keeps = !!settings && settings.versioning !== "off"
   const { data: versions, error } = useVersions(bucketId, objectKey, keeps)
   const restore = useRestoreVersion(bucketId)
+  const canRestore = useCan("files.restore")
+  const canPurge = useCan("files.purge")
   const purge = usePurgeVersions(bucketId)
   const [confirm, confirmDialog] = useConfirm()
   const busy = restore.isPending || purge.isPending
@@ -98,26 +101,30 @@ export function Versions({
                       >
                         <Download aria-hidden="true" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={busy}
-                        aria-label={`Restore the version of ${when(v)}`}
-                        onClick={() => putBack(v)}
-                      >
-                        <History aria-hidden="true" />
-                      </Button>
+                      {canRestore && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={busy}
+                          aria-label={`Restore the version of ${when(v)}`}
+                          onClick={() => putBack(v)}
+                        >
+                          <History aria-hidden="true" />
+                        </Button>
+                      )}
                     </>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={busy}
-                    aria-label={`Delete the version of ${when(v)}`}
-                    onClick={() => void remove(v)}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
+                  {canPurge && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={busy}
+                      aria-label={`Delete the version of ${when(v)}`}
+                      onClick={() => void remove(v)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  )}
                 </span>
               )}
             </li>
