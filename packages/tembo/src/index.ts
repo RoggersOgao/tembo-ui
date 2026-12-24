@@ -1,5 +1,5 @@
-export { Tembo, type TemboOptions } from "./client.js";
-export { Bucket } from "./bucket.js";
+export { Tembo, type TemboOptions } from "./client.js"
+export { Bucket } from "./bucket.js"
 export type {
   BucketPolicy,
   BucketSettings,
@@ -17,7 +17,7 @@ export type {
   UnfinishedUpload,
   UploadOptions,
   UploadTarget,
-} from "./bucket.js";
-export { verifyEvents, type FileEvent } from "./events.js";
-export { DownloadedFile, type FileInfo } from "./file.js";
-export { TemboError } from "./errors.js";
+} from "./bucket.js"
+export { verifyEvents, type FileEvent } from "./events.js"
+export { DownloadedFile, type FileInfo } from "./file.js"
+export { TemboError } from "./errors.js"

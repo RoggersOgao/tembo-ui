@@ -1,41 +1,41 @@
 {
-    "name": "@repo/database",
-    "version": "0.0.0",
-    "type": "module",
-    "exports": {
-        ".": "./src/index.ts"
-    },
-    "scripts": {
-        "db:migrate:deploy": "prisma migrate deploy",
-        "db:migrate:dev": "prisma migrate dev",
-        "dev": "tsc -w --preserveWatchOutput",
-        "build": "tsc",
-        "seed": "tsx ./prisma/seed.ts",
-        "db:push": "prisma db push",
-        "format": "prisma format",
-        "generate": "prisma generate",
-        "db:migrate": " prisma migrate dev --skip-generate",
-        "db:deploy": "prisma migrate deploy",
-        "lint": "eslint . --max-warnings 0",
-        "prebuild": "pnpm run generate",
-        "predev": "pnpm run generate",
-        "studio": "prisma studio"
-    },
-    "dependencies": {
-        "@prisma/adapter-pg": "^7.0.0",
-        "@prisma/client": "^7.4.2",
-        "dotenv": "^16.6.1",
-        "pg": "^8.16.3",
-        "tsx": "^4.21.0"
-    },
-    "devDependencies": {
-        "@types/node": "^24.10.1",
-        "@types/pg": "^8.15.6",
-        "@workspace/eslint-config": "workspace:*",
-        "@workspace/typescript-config": "workspace:*",
-        "concurrently": "^9.2.1",
-        "eslint": "^9.39.4",
-        "prisma": "^7.4.2",
-        "typescript": "6.0.2"
-    }
+  "name": "@repo/database",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "dev": "tsc -w --preserveWatchOutput",
+    "build": "tsc",
+    "seed": "tsx ./prisma/seed.ts",
+    "db:push": "prisma db push",
+    "format": "prisma format",
+    "generate": "prisma generate",
+    "db:migrate": " prisma migrate dev --skip-generate",
+    "db:deploy": "prisma migrate deploy",
+    "lint": "eslint . --max-warnings 0",
+    "prebuild": "pnpm run generate",
+    "predev": "pnpm run generate",
+    "studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.0.0",
+    "@prisma/client": "^7.4.2",
+    "dotenv": "^16.6.1",
+    "pg": "^8.16.3",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/pg": "^8.15.6",
+    "@workspace/eslint-config": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.4",
+    "prisma": "^7.4.2",
+    "typescript": "6.0.2"
+  }
 }

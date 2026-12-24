@@ -2,32 +2,37 @@
 //
 // The footer under every table and list: how many rows are selected, rows per page, page x of y, first / previous /
 // next / last. Plain props, so it sits under a table or under a grid of folders alike.
-"use client";
+"use client"
 
-import { Button } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/button"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@workspace/ui/components/select";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+} from "@workspace/ui/components/select"
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react"
 
 interface TablePaginationProps {
-  totalItems: number;
-  selectedCount: number;
-  pageIndex: number;
-  pageSize: number;
-  pageCount: number;
-  onPageIndexChange: (pageIndex: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
+  totalItems: number
+  selectedCount: number
+  pageIndex: number
+  pageSize: number
+  pageCount: number
+  onPageIndexChange: (pageIndex: number) => void
+  onPageSizeChange: (pageSize: number) => void
   /** Choices in "Rows per page". Folders use fewer than a table does. */
-  pageSizes?: readonly number[];
+  pageSizes?: readonly number[]
   /** Hide the "x of y row(s) selected" text for views whose rows cannot be selected. */
-  selectable?: boolean;
+  selectable?: boolean
   /** What a row is called in the count when nothing can be selected: "project(s)". */
-  noun?: string;
+  noun?: string
 }
 
 export function TablePagination({
@@ -42,19 +47,24 @@ export function TablePagination({
   selectable = true,
   noun = "row",
 }: TablePaginationProps) {
-  const lastPage = Math.max(0, pageCount - 1);
-  const canPrevious = pageIndex > 0;
-  const canNext = pageIndex < lastPage;
+  const lastPage = Math.max(0, pageCount - 1)
+  const canPrevious = pageIndex > 0
+  const canNext = pageIndex < lastPage
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-2">
       <div className="text-sm text-muted-foreground">
-        {selectable ? `${selectedCount} of ${totalItems.toLocaleString()} selected` : `${totalItems.toLocaleString()} ${noun}${totalItems === 1 ? "" : "s"}`}
+        {selectable
+          ? `${selectedCount} of ${totalItems.toLocaleString()} selected`
+          : `${totalItems.toLocaleString()} ${noun}${totalItems === 1 ? "" : "s"}`}
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:gap-x-8">
         <div className="flex items-center space-x-2">
           <p className="text-sm font-medium">Rows per page</p>
-          <Select value={`${pageSize}`} onValueChange={(value) => onPageSizeChange(Number(value))}>
+          <Select
+            value={`${pageSize}`}
+            onValueChange={(value) => onPageSizeChange(Number(value))}
+          >
             <SelectTrigger className="h-8 w-[70px]">
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
@@ -110,5 +120,5 @@ export function TablePagination({
         </div>
       </div>
     </div>
-  );
+  )
 }

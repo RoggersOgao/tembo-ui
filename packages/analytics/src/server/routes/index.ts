@@ -1,1 +1,1 @@
-export { createAnalyticsRouter } from './analytics.routes';
+export { createAnalyticsRouter } from "./analytics.routes"

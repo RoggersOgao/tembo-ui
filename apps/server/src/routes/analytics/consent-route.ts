@@ -1,10 +1,13 @@
 // routes/analytics/consentRoute.ts
-import { Router } from 'express';
-import { getConsent, upsertConsent } from '../../controllers/analytics/consetController';
+import { Router } from "express"
+import {
+  getConsent,
+  upsertConsent,
+} from "../../controllers/analytics/consetController"
 
-const router = Router();
+const router = Router()
 
-router.get('/', getConsent);
-router.post('/', upsertConsent);
+router.get("/", getConsent)
+router.post("/", upsertConsent)
 
-export default router;
+export default router

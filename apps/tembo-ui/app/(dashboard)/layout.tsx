@@ -1,6 +1,6 @@
-import { Suspense } from "react";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { ShellSkeleton } from "@/components/layout/shell-skeleton";
+import { Suspense } from "react"
+import { DashboardShell } from "@/components/layout/dashboard-shell"
+import { ShellSkeleton } from "@/components/layout/shell-skeleton"
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
@@ -8,5 +8,5 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
     <Suspense fallback={<ShellSkeleton />}>
       <DashboardShell>{children}</DashboardShell>
     </Suspense>
-  );
+  )
 }

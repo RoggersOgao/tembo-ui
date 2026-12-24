@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from "express"
 
 import {
   logSession,
@@ -7,22 +7,22 @@ import {
   logEventBatch,
   logPageVisit,
   updatePageVisitDuration,
-} from '../../controllers/analytics/newControllerAnalytics';
+} from "../../controllers/analytics/newControllerAnalytics"
 
-const router = Router();
+const router = Router()
 
 // ── Session ───────────────────────────────────────────────────────────────────
-router.post('/session', logSession);
+router.post("/session", logSession)
 
 // ── Clicks ────────────────────────────────────────────────────────────────────
-router.post('/click', logClick);
+router.post("/click", logClick)
 
 // ── Events — batch MUST come before the generic /event route ─────────────────
-router.post('/event/batch', logEventBatch);
-router.post('/event',       logEvent);
+router.post("/event/batch", logEventBatch)
+router.post("/event", logEvent)
 
 // ── Page visits ───────────────────────────────────────────────────────────────
-router.post('/page-visit', logPageVisit);
-router.post('/page-visit/end', updatePageVisitDuration);
+router.post("/page-visit", logPageVisit)
+router.post("/page-visit/end", updatePageVisitDuration)
 
-export default router;
+export default router

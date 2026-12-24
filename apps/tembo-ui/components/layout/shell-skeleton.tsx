@@ -1,4 +1,4 @@
-import { Skeleton } from "@workspace/ui/components/skeleton";
+import { Skeleton } from "@workspace/ui/components/skeleton"
 
 export function ShellSkeleton() {
   return (
@@ -16,7 +16,7 @@ export function ShellSkeleton() {
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 export function PageSkeleton() {
@@ -25,5 +25,5 @@ export function PageSkeleton() {
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-72 w-full rounded-xl" />
     </div>
-  );
+  )
 }

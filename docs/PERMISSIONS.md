@@ -10,17 +10,17 @@ In the configurator, open Tembo's project, then **Roles → Permissions**. For e
 tick or type its actions (comma-separated), and add. Each action becomes a permission named `module.action`, for
 example `files.upload`. The names must be exactly as written here: Tembo looks for them.
 
-| Module         | Actions to add                                                     |
-| -------------- | ------------------------------------------------------------------ |
-| `buckets`      | `view`, `create`, `update`, `delete`, `publish`                    |
-| `files`        | `view`, `upload`, `update`, `delete`, `share`, `restore`, `purge`  |
-| `backups`      | `view`, `create`, `restore`, `delete`, `schedule`                  |
-| `replication`  | `view`, `manage`                                                   |
-| `encryption`   | `view`, `manage`                                                   |
-| `access-keys`  | `view`, `create`, `revoke`                                         |
-| `activity`     | `view`                                                             |
-| `developers`   | `view`                                                             |
-| `server`       | `manage`                                                           |
+| Module        | Actions to add                                                    |
+| ------------- | ----------------------------------------------------------------- |
+| `buckets`     | `view`, `create`, `update`, `delete`, `publish`                   |
+| `files`       | `view`, `upload`, `update`, `delete`, `share`, `restore`, `purge` |
+| `backups`     | `view`, `create`, `restore`, `delete`, `schedule`                 |
+| `replication` | `view`, `manage`                                                  |
+| `encryption`  | `view`, `manage`                                                  |
+| `access-keys` | `view`, `create`, `revoke`                                        |
+| `activity`    | `view`                                                            |
+| `developers`  | `view`                                                            |
+| `server`      | `manage`                                                          |
 
 That is 27 permissions. `buckets`, `files` and `backups` have actions beyond the four ticked by default: type the
 others in the actions box.
@@ -29,71 +29,71 @@ others in the actions box.
 
 ### buckets
 
-| Permission        | Allows                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `buckets.view`    | The Overview and Buckets pages, a bucket's page and its settings (to read). Needed for almost anything. |
-| `buckets.create`  | Creating a bucket.                                                                                      |
+| Permission        | Allows                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `buckets.view`    | The Overview and Buckets pages, a bucket's page and its settings (to read). Needed for almost anything.                                       |
+| `buckets.create`  | Creating a bucket.                                                                                                                            |
 | `buckets.update`  | Renaming a bucket, its limits, and its rules: older versions, deleting after some days, colder storage, notifications, browser access (CORS). |
-| `buckets.delete`  | Emptying and deleting a bucket.                                                                         |
-| `buckets.publish` | Making a bucket's files public, and serving it as a web site.                                           |
+| `buckets.delete`  | Emptying and deleting a bucket.                                                                                                               |
+| `buckets.publish` | Making a bucket's files public, and serving it as a web site.                                                                                 |
 
 ### files
 
-| Permission      | Allows                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------- |
+| Permission      | Allows                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------- |
 | `files.view`    | Seeing files and folders, their details and older versions, previews, opening and downloading. |
-| `files.upload`  | Uploading files and folders, and making new folders.                                         |
-| `files.update`  | Renaming and moving, changing a file's storage class, unarchiving.                           |
-| `files.delete`  | Deleting files (they go to Recently deleted).                                                |
-| `files.share`   | Making a share link that works for a while.                                                  |
-| `files.restore` | The Recently deleted page, and bringing back deleted files or older versions.                |
-| `files.purge`   | Deleting for good: emptying Recently deleted, removing older versions.                       |
+| `files.upload`  | Uploading files and folders, and making new folders.                                           |
+| `files.update`  | Renaming and moving, changing a file's storage class, unarchiving.                             |
+| `files.delete`  | Deleting files (they go to Recently deleted).                                                  |
+| `files.share`   | Making a share link that works for a while.                                                    |
+| `files.restore` | The Recently deleted page, and bringing back deleted files or older versions.                  |
+| `files.purge`   | Deleting for good: emptying Recently deleted, removing older versions.                         |
 
 ### backups
 
-| Permission         | Allows                                             |
-| ------------------ | -------------------------------------------------- |
-| `backups.view`     | The Backups page, and what a backup holds.         |
-| `backups.create`   | Backing up a bucket now.                           |
-| `backups.restore`  | Putting files back from a backup.                  |
-| `backups.delete`   | Deleting a backup.                                 |
-| `backups.schedule` | Setting a bucket's backup schedule.                |
+| Permission         | Allows                                     |
+| ------------------ | ------------------------------------------ |
+| `backups.view`     | The Backups page, and what a backup holds. |
+| `backups.create`   | Backing up a bucket now.                   |
+| `backups.restore`  | Putting files back from a backup.          |
+| `backups.delete`   | Deleting a backup.                         |
+| `backups.schedule` | Setting a bucket's backup schedule.        |
 
 ### replication
 
-| Permission           | Allows                                                                         |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `replication.view`   | The Replication page, and the other servers files can be copied to.            |
+| Permission           | Allows                                                                          |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `replication.view`   | The Replication page, and the other servers files can be copied to.             |
 | `replication.manage` | Copying a bucket's new files to another bucket, and adding or removing servers. |
 
 ### encryption
 
-| Permission          | Allows                                                                     |
-| ------------------- | -------------------------------------------------------------------------- |
-| `encryption.view`   | Seeing the KMS keys.                                                       |
+| Permission          | Allows                                                                         |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `encryption.view`   | Seeing the KMS keys.                                                           |
 | `encryption.manage` | A bucket's encryption of new files, and making or turning KMS keys on and off. |
 
 ### access-keys, activity, developers, server
 
-| Permission           | Allows                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| `access-keys.view`   | The Access keys page.                                                                        |
-| `access-keys.create` | Making an access key. A key can only do what its maker may do (see below).                   |
-| `access-keys.revoke` | Turning off one's own keys.                                                                  |
-| `activity.view`      | The Activity page.                                                                           |
-| `developers.view`    | The Developers page: the S3 address, region and code examples.                               |
-| `server.manage`      | Running the server: the Server page, integrity checks, and keys and servers for everybody.   |
+| Permission           | Allows                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `access-keys.view`   | The Access keys page.                                                                      |
+| `access-keys.create` | Making an access key. A key can only do what its maker may do (see below).                 |
+| `access-keys.revoke` | Turning off one's own keys.                                                                |
+| `activity.view`      | The Activity page.                                                                         |
+| `developers.view`    | The Developers page: the S3 address, region and code examples.                             |
+| `server.manage`      | Running the server: the Server page, integrity checks, and keys and servers for everybody. |
 
 ## Roles to create
 
 Under **Roles → Create role**. The level orders roles against each other (0 to 49).
 
-| Role              | Slug            | Level | Permissions                                                                                                                                                                                                 |
-| ----------------- | --------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Administrator** | `administrator` | 40    | All 27. Runs the server as well as using it.                                                                                                                                                                |
-| **Manager**       | `manager`       | 30    | All except `server.manage`.                                                                                                                                                                                 |
+| Role              | Slug            | Level | Permissions                                                                                                                                                                                                                                                                            |
+| ----------------- | --------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Administrator** | `administrator` | 40    | All 27. Runs the server as well as using it.                                                                                                                                                                                                                                           |
+| **Manager**       | `manager`       | 30    | All except `server.manage`.                                                                                                                                                                                                                                                            |
 | **Member**        | `member`        | 20    | `buckets.view`, `buckets.create`, `buckets.update`, `buckets.delete`; every `files.*` except `files.purge`; `backups.view`, `backups.create`, `backups.restore`, `backups.schedule`; `replication.view`; `encryption.view`; every `access-keys.*`; `activity.view`; `developers.view`. |
-| **Viewer**        | `viewer`        | 10    | `buckets.view`, `files.view`, `backups.view`, `activity.view`.                                                                                                                                              |
+| **Viewer**        | `viewer`        | 10    | `buckets.view`, `files.view`, `backups.view`, `activity.view`.                                                                                                                                                                                                                         |
 
 Assign a role to a person on the project's **Users** page. A change counts within half a minute, without signing out.
 
