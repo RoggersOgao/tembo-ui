@@ -26,12 +26,10 @@ export const getConsent: RequestHandler = async (
 ): Promise<void> => {
   const parsed = getConsentQuerySchema.safeParse(req.query)
   if (!parsed.success) {
-    res
-      .status(400)
-      .json({
-        message: "sessionId is required",
-        errors: parsed.error.flatten(),
-      })
+    res.status(400).json({
+      message: "sessionId is required",
+      errors: parsed.error.flatten(),
+    })
     return
   }
 

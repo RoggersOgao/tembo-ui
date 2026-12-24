@@ -34,18 +34,14 @@ async function answer(
         .status(503)
         .json({ code: "ServiceUnavailable", message: error.message })
     if (error.code === ErrorCode.NOT_FOUND)
-      return void res
-        .status(404)
-        .json({
-          code: "NoSuchBucket",
-          message: "The specified bucket does not exist.",
-        })
-    res
-      .status(400)
-      .json({
-        code: error.field === "name" ? "InvalidBucketName" : "TooManyBuckets",
-        message: error.message,
+      return void res.status(404).json({
+        code: "NoSuchBucket",
+        message: "The specified bucket does not exist.",
       })
+    res.status(400).json({
+      code: error.field === "name" ? "InvalidBucketName" : "TooManyBuckets",
+      message: error.message,
+    })
   }
 }
 
@@ -121,12 +117,10 @@ export class S3Controller {
     )
     const bucket = await BucketService.byName(name)
     if (bucket && bucket.userId !== userId)
-      return void res
-        .status(403)
-        .json({
-          code: "AccessDenied",
-          message: "This bucket belongs to another account.",
-        })
+      return void res.status(403).json({
+        code: "AccessDenied",
+        message: "This bucket belongs to another account.",
+      })
     await answer(res, "BucketNotEmpty", async () => {
       await BucketService.remove(userId, bucket?.id ?? "")
       await ActivityService.recordS3(userId, "bucket.delete", {
