@@ -274,6 +274,30 @@ export class ObjectController {
     }
   }
 
+  /**
+   * An office document (Word, Excel, PowerPoint…) as a PDF, to read in the page. The first time takes a few seconds
+   * while LibreOffice converts it; after that it is kept. The address holds the file's ETag, so a browser may keep it.
+   */
+  static document = async (req: Request, res: Response) => {
+    const { key } = await checkQuery<{ key: string }>(req, {
+      key: "required|string|max:1024",
+      v: "optional|string|max:200",
+    })
+    const path = await ObjectService.documentPdf(
+      req.user!.id,
+      param(req, "bucketId"),
+      key
+    )
+    if (!path) throw notFound("Document preview")
+    res.set({
+      "Content-Type": "application/pdf",
+      "Content-Disposition": "inline",
+      "Cache-Control": "private, max-age=604800, immutable",
+      "X-Content-Type-Options": "nosniff",
+    })
+    res.sendFile(path)
+  }
+
   /** A small WebP picture of a file. The address holds the file's ETag, so a browser may keep it. */
   static thumbnail = async (req: Request, res: Response) => {
     const { key, w } = await checkQuery<{ key: string; w?: number }>(req, {

@@ -45,6 +45,14 @@ export function iconFor(name: string): LucideIcon {
   )
 }
 
+const OFFICE = new Set("doc docx odt rtf xls xlsx ods ppt pptx odp".split(" "))
+
+/** A Word, Excel, PowerPoint or OpenDocument file: the server can make it into a PDF to read in the page. */
+export function isOffice(name: string): boolean {
+  const ending = name.includes(".") ? name.split(".").pop()!.toLowerCase() : ""
+  return OFFICE.has(ending)
+}
+
 /** How a file can be shown in the page, by the type it was uploaded with. The API sends anything else as a download. */
 export function previewOf(
   contentType: string

@@ -532,3 +532,87 @@ export async function thumbnail(
   }
   return pending
 }
+
+/**
+ * The whole of an office document (Word, Excel, PowerPoint, OpenDocument, RTF) as a PDF, made with LibreOffice and
+ * kept beside the pictures, so it can be read in the page like any PDF. Null when it is not one, LibreOffice is not
+ * installed, the file is too large or the conversion failed (which is not tried again for this version).
+ */
+export async function documentPdf(
+  bucket: string,
+  key: string,
+  etag: string,
+  contentType: string
+): Promise<string | null> {
+  if (thumbnailKind(key, contentType) !== "office") return null
+  await prepare()
+  if (!TOOLS.soffice) return null
+  const name = createHash("sha256")
+    .update(`${LOOK}\0pdf\0${bucket}\0${key}\0${etag}`)
+    .digest("hex")
+  const path = join(DIR, `${name}.pdf`)
+  const failed = join(DIR, `${name}.pdf.none`)
+  if (
+    await stat(path).then(
+      (s) => s.size > 0,
+      () => false
+    )
+  )
+    return path
+  if (
+    await stat(failed).then(
+      () => true,
+      () => false
+    )
+  )
+    return null
+
+  let pending = making.get(`pdf:${name}`)
+  if (!pending) {
+    pending = jobs(async () => {
+      await mkdir(DIR, { recursive: true })
+      const work = await mkdtemp(join(tmpdir(), "tembo-doc-"))
+      try {
+        const ext = (key.toLowerCase().split(".").pop() ?? "bin").replace(
+          /[^a-z0-9]/g,
+          ""
+        )
+        const source = join(work, `source.${ext || "bin"}`)
+        if (await download(bucket, key, source, LIMIT.office)) {
+          await office(() =>
+            run(
+              "soffice",
+              [
+                `-env:UserInstallation=file://${join(work, "profile")}`,
+                "--headless",
+                "--norestore",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                work,
+                source,
+              ],
+              TIMEOUT_MS.office
+            )
+          )
+          const made = source.replace(/\.[^.]+$/, ".pdf")
+          if ((await stat(made)).size > 0) {
+            // Copied, not renamed: the work folder may be on another disk
+            await writeFile(path, await readFile(made))
+            return path
+          }
+        }
+      } catch (error) {
+        logger.warn("A document could not be made into a PDF", {
+          error: (error as Error).message.slice(0, 300),
+        })
+      } finally {
+        await rm(work, { recursive: true, force: true })
+      }
+      await writeFile(failed, "").catch(() => undefined)
+      return null
+    }).finally(() => making.delete(`pdf:${name}`))
+    making.set(`pdf:${name}`, pending)
+  }
+  return pending
+}

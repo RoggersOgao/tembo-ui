@@ -383,6 +383,9 @@ export const storageApi = {
       `${bucket(id)}/previews${query({ prefix: prefix || undefined })}`,
       signal
     ),
+  /** An office document (Word, Excel, PowerPoint…) made into a PDF by the server, to read in the page. */
+  documentUrl: (id: string, key: string, etag: string) =>
+    apiUrl(`${bucket(id)}/objects/document${query({ key, v: etag })}`),
   contentUrl: (
     id: string,
     key: string,
