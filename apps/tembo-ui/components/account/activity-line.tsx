@@ -6,6 +6,7 @@ import {
   FolderPlus,
   History,
   KeyRound,
+  Layers,
   Link2,
   Server,
   Snowflake,
@@ -30,6 +31,10 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "object.share": { label: "Made a link to", icon: Link2 },
   "object.delete": { label: "Deleted", icon: Trash2 },
   "object.rename": { label: "Renamed a file to", icon: PenLine },
+  "object.transaction": {
+    label: "Changed several files at once in",
+    icon: Layers,
+  },
   "object.restore": { label: "Restored", icon: History },
   "object.purge": { label: "Deleted for good", icon: Trash2 },
   "folder.create": { label: "Created folder", icon: FolderPlus },

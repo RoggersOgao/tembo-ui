@@ -12,6 +12,8 @@ export class TemboError extends Error {
       key?: string
       /** The files a delete of many could not delete. */
       failed?: { key: string; code: string; message: string }[]
+      /** Which change of a transaction it was, from 0. */
+      operation?: number
       cause?: unknown
     } = {}
   ) {

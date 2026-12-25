@@ -243,6 +243,50 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     expect(await bucket.exists("site/moved.html")).toBe(false)
   })
 
+  it("makes several changes as one, or none of them", async () => {
+    await bucket.upload("tx/old.html", { text: "old" })
+    await bucket.upload("tx/uploads/app.js", { text: "app" })
+    const { etag } = await bucket.info("tx/old.html")
+
+    const made = await bucket.transaction([
+      {
+        put: "tx/index.html",
+        body: { text: "<p>new</p>" },
+        tags: { env: "prod" },
+      },
+      { copy: "tx/uploads/app.js", to: "tx/app.js" },
+      { delete: "tx/uploads/app.js" },
+      { delete: "tx/old.html", onlyIfUnchanged: etag },
+    ])
+    expect(made.results.map((r) => [r.op, r.key])).toEqual([
+      ["put", "tx/index.html"],
+      ["copy", "tx/app.js"],
+      ["delete", "tx/uploads/app.js"],
+      ["delete", "tx/old.html"],
+    ])
+    expect(await keys(bucket, "tx/")).toEqual(["tx/app.js", "tx/index.html"])
+    expect((await bucket.info("tx/index.html")).contentType).toBe(
+      "text/html; charset=utf-8"
+    )
+    expect(await bucket.tags("tx/index.html")).toEqual({ env: "prod" })
+
+    // The last change fails: the first is not made either, and the error says which one it was
+    const failed = await bucket
+      .transaction([
+        { put: "tx/index.html", body: { text: "not kept" } },
+        { put: "tx/app.js", body: { text: "x" }, onlyIfNew: true },
+      ])
+      .catch((e: TemboError) => e)
+    expect(failed).toBeInstanceOf(TemboError)
+    expect((failed as TemboError).code).toBe("PreconditionFailed")
+    expect((failed as TemboError).details.operation).toBe(1)
+    expect((failed as TemboError).message).toMatch(/^Nothing was changed/)
+    expect(await (await bucket.download("tx/index.html")).text()).toBe(
+      "<p>new</p>"
+    )
+    expect(await code(bucket.transaction([]))).toBe("InvalidArgument")
+  })
+
   it("handles more than a thousand files as one", async () => {
     const many = Array.from(
       { length: 1050 },

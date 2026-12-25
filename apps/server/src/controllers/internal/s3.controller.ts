@@ -145,7 +145,7 @@ export class S3Controller {
       bucket: "required|string|max:1100",
       bytes: "required|number|integer",
       objects: "required|number|integer",
-      action: "required|string|in:upload,delete,rename,background",
+      action: "required|string|in:upload,delete,rename,transaction,background",
       key: "optional|string|max:1100",
       size: "optional|number|integer",
     })
@@ -161,7 +161,9 @@ export class S3Controller {
         ? "object.upload"
         : change.action === "rename"
           ? "object.rename"
-          : "object.delete",
+          : change.action === "transaction"
+            ? "object.transaction"
+            : "object.delete",
       {
         type: "object",
         id: bucket.id,

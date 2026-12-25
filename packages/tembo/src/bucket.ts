@@ -60,6 +60,11 @@ import { lookup } from "mrmime"
 import type { Tembo } from "./client.js"
 import { TemboError } from "./errors.js"
 import { DownloadedFile, infoOf, type FileInfo } from "./file.js"
+import {
+  sendTransaction,
+  type Change,
+  type TransactionResult,
+} from "./transaction.js"
 
 const MB = 1024 * 1024
 const WEEK = 7 * 24 * 60 * 60
@@ -291,10 +296,10 @@ function sourceCustomer(key: Uint8Array | undefined) {
 const unquote = (etag?: string) => (etag ?? "").replaceAll('"', "")
 const encodeKey = (key: string) =>
   key.split("/").map(encodeURIComponent).join("/")
-const disposition = (name: string) =>
+export const disposition = (name: string) =>
   `attachment; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`
 
-function typeOf(name: string): string {
+export function typeOf(name: string): string {
   const type = lookup(name)
   if (!type) return "application/octet-stream"
   return type.startsWith("text/") || type === "application/json"
@@ -735,6 +740,35 @@ export class Bucket {
         ),
       from
     )
+  }
+
+  /**
+   * Makes several changes to files of this bucket as one: every one of them, or none. If one fails, or the server stops
+   * halfway, the files are as they were, and the error's `details.operation` says which change it was.
+   *
+   * ```ts
+   * await bucket.transaction([
+   *   { put: "index.html", body: { text: html }, onlyIfUnchanged: etag },
+   *   { copy: "uploads/app.js", to: "app.js" }, // uploaded first, of any size: nothing moves on disk
+   *   { delete: "uploads/app.js" },
+   * ])
+   * ```
+   *
+   * At most 1,000 changes, each to a different file. The whole of it is one request, so put large files with `upload`
+   * first and copy them into place. It is never sent again by itself after a broken connection: check, then retry.
+   */
+  async transaction(changes: readonly Change[]): Promise<TransactionResult> {
+    for (const change of changes) {
+      checkKey(
+        "put" in change
+          ? change.put
+          : "copy" in change
+            ? change.to
+            : change.delete
+      )
+      if ("copy" in change) checkKey(change.copy)
+    }
+    return sendTransaction(this.tembo, this.name, changes)
   }
 
   /** Renames within the bucket; to another bucket, copies and then deletes. */

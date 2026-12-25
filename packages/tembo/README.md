@@ -117,6 +117,32 @@ const [{ n }] = await bucket.query(
 The format comes from the name (`.csv`, `.json`, `.jsonl`, `.ndjson`, `.gz`), or say it with `{ format }`. Values in a CSV
 file are text unless cast. Options: `header` (false when the first line is not the column names), `delimiter`, `gzip`.
 
+## Several changes as one
+
+A transaction makes up to 1,000 changes to files of a bucket together: every one of them, or none. If one fails, or the
+server stops halfway, the files are left as they were.
+
+```js
+await bucket.upload("uploads/app.js", "./dist/app.js") // any size, in parts if large
+await bucket.transaction([
+  { put: "index.html", body: { text: html }, onlyIfUnchanged: etag },
+  { copy: "uploads/app.js", to: "app.js" }, // nothing moves on disk
+  { delete: "uploads/app.js" },
+])
+```
+
+- **Changes:**
+  - `put` takes a `body`: bytes, `{ text }`, a `Blob`, or a path.
+  - `copy` keeps the source's type, metadata and tags unless it gives its own.
+  - `delete` removes the file; where versions are kept, it hides it.
+- **Options on puts and copies:** `contentType`, `metadata`, `tags`, `cacheControl`, `downloadAs`, `onlyIfNew` and
+  `onlyIfUnchanged` (an ETag). Deletes take `onlyIfUnchanged`.
+- **Large files:** the whole transaction is one request, so upload large files first and copy them into place.
+- **Errors:** a failure throws a `TemboError` whose message starts "Nothing was changed". `error.details.operation` says
+  which change failed, counting from 0.
+- **Retries:** a transaction is not sent again by itself after a broken connection, since it may have been made. Check
+  the files, then retry.
+
 ## Uploads in parts
 
 A large upload that was never finished keeps its parts, and they take up room:

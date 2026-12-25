@@ -18,6 +18,7 @@ export type Action =
   | "object.share"
   | "object.delete"
   | "object.rename"
+  | "object.transaction"
   | "object.restore"
   | "object.purge"
   | "folder.create"

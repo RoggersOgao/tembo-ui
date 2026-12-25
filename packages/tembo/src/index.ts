@@ -18,6 +18,12 @@ export type {
   UploadOptions,
   UploadTarget,
 } from "./bucket.js"
+export {
+  MAX_CHANGES,
+  type Change,
+  type ChangeBody,
+  type TransactionResult,
+} from "./transaction.js"
 export { verifyEvents, type FileEvent } from "./events.js"
 export { DownloadedFile, type FileInfo } from "./file.js"
 export { TemboError } from "./errors.js"
