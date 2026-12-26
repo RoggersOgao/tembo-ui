@@ -1,4 +1,5 @@
 import type { Request, Response } from "express"
+import { Readable } from "stream"
 import { pipeline } from "stream/promises"
 import { createSuccessResponse } from "@intellisirn/api-utils"
 
@@ -316,19 +317,30 @@ export class ObjectController {
       w: "optional|number|integer|min:16|max:1024",
       v: "optional|string|max:200",
     })
-    const path = await ObjectService.thumbnail(
+    const made = await ObjectService.thumbnail(
       req.user!.id,
       param(req, "bucketId"),
       key,
-      w ?? 320
+      w ?? 320,
+      req.headers.accept
     )
-    if (!path) throw notFound("Preview")
+    if (!made) throw notFound("Preview")
+    // The address carries the file's ETag (`v`), so a new version is a new address and this one may be kept
     res.set({
-      "Content-Type": "image/webp",
       "Cache-Control": "private, max-age=604800, immutable",
       "X-Content-Type-Options": "nosniff",
+      Vary: "Accept",
     })
-    res.sendFile(path)
+    if ("path" in made) {
+      res.type("image/webp")
+      res.sendFile(made.path)
+      return
+    }
+    res.type(made.contentType)
+    await pipeline(
+      Readable.fromWeb(made.body as import("stream/web").ReadableStream),
+      res
+    )
   }
 
   /** The newest files of the bucket, or of a folder in it, that have a picture, for its folder; and what it holds. */

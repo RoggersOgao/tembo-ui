@@ -57,6 +57,30 @@ import { logger } from "@intellisirn/logger"
 
 import { ENV } from "../../config/config"
 
+/**
+ * GET of a file with Tembo's own query names (`tembo-stream`, `tembo-thumbnail`), signed: they are added before
+ * signing, so the signature covers them.
+ */
+async function temboGet(
+  bucket: string,
+  key: string,
+  query: Record<string, string>,
+  headers: Record<string, string> = {},
+  timeoutMs = 15000
+) {
+  const command = new GetObjectCommand({ Bucket: bucket, Key: key })
+  command.middlewareStack.add(
+    (next) => (args) => {
+      const request = args.request as { query?: Record<string, string> }
+      request.query = { ...request.query, ...query }
+      return next(args)
+    },
+    { step: "build", name: "temboQuery" }
+  )
+  const url = await getSignedUrl(s3, command, { expiresIn: 60 })
+  return fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) })
+}
+
 /** A video's adaptive stream, as the engine tells it (`?tembo-stream`), with addresses a browser can open. */
 export interface StreamStatus {
   state: "queued" | "encoding" | "ready" | "failed"
@@ -1254,18 +1278,7 @@ export const engine = {
    * streamed (not a video, encrypted with the client's own key) or the engine has no renderer.
    */
   async stream(bucket: string, key: string): Promise<StreamStatus | null> {
-    const command = new GetObjectCommand({ Bucket: bucket, Key: key })
-    // Before signing, so the signature covers it
-    command.middlewareStack.add(
-      (next) => (args) => {
-        const request = args.request as { query?: Record<string, string> }
-        request.query = { ...request.query, "tembo-stream": "" }
-        return next(args)
-      },
-      { step: "build", name: "temboStream" }
-    )
-    const url = await getSignedUrl(s3, command, { expiresIn: 60 })
-    const answer = await fetch(url, { signal: AbortSignal.timeout(15000) })
+    const answer = await temboGet(bucket, key, { "tembo-stream": "" })
     if (answer.status === 404) throw notFound("File")
     // 415: not a video; 501: no renderer; 400: encrypted with the client's own key
     if ([400, 415, 501].includes(answer.status)) return null
@@ -1286,6 +1299,46 @@ export const engine = {
       poster: at(status.poster),
       thumbnails: at(status.thumbnails),
       expiresAt: status.expiresAt ?? null,
+    }
+  },
+
+  /**
+   * A thumbnail the engine makes (a picture, or a video's typical frame), `width` wide, in the best format `accept`
+   * allows. Null when this file cannot have one; "unavailable" when the engine makes no pictures (no renderer).
+   */
+  async thumbnail(
+    bucket: string,
+    key: string,
+    width: number,
+    accept: string | undefined
+  ): Promise<
+    | {
+        body: ReadableStream<Uint8Array>
+        contentType: string
+        etag: string | null
+      }
+    | null
+    | "unavailable"
+  > {
+    const answer = await temboGet(
+      bucket,
+      key,
+      { "tembo-thumbnail": String(width) },
+      { accept: accept ?? "image/webp,image/jpeg" },
+      30000
+    )
+    if (answer.status === 501) return "unavailable"
+    if (answer.status === 404) throw notFound("File")
+    // 400, 413, 415, 422: this file (encrypted with its own key, too large, not a picture, broken) has none
+    if ([400, 413, 415, 422].includes(answer.status)) return null
+    if (!answer.ok || !answer.body)
+      throw new Error(
+        `The engine could not make a thumbnail (${answer.status})`
+      )
+    return {
+      body: answer.body,
+      contentType: answer.headers.get("content-type") ?? "image/webp",
+      etag: answer.headers.get("etag"),
     }
   },
 

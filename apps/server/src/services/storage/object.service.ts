@@ -315,12 +315,21 @@ export class ObjectService {
   }
 
   /** The path of a small picture of a file, or null when it cannot have one. */
+  /**
+   * A small picture of a file: from the engine for pictures and videos (its sandboxed workers make and keep them), from
+   * this server's own tools for PDFs, office documents and text, and for everything when the engine makes no pictures.
+   */
   static async thumbnail(
     userId: string,
     bucketId: string,
     key: string,
-    width: number
-  ): Promise<string | null> {
+    width: number,
+    accept?: string
+  ): Promise<
+    | { path: string }
+    | { body: ReadableStream<Uint8Array>; contentType: string }
+    | null
+  > {
     const bucket = await BucketService.own(userId, bucketId)
     const file = await engine.head(bucket.name, key)
     // An archived file cannot be read until it is restored; an empty one shows nothing
@@ -331,7 +340,20 @@ export class ObjectService {
         !file.readableUntil)
     )
       return null
-    return thumbnail(bucket.name, key, file.etag, file.contentType, width)
+    const kind = thumbnailKind(key, file.contentType)
+    if (kind === "image" || kind === "video") {
+      const made = await engine.thumbnail(bucket.name, key, width, accept)
+      if (made === null) return null
+      if (made !== "unavailable") return made
+    }
+    const path = await thumbnail(
+      bucket.name,
+      key,
+      file.etag,
+      file.contentType,
+      width
+    )
+    return path ? { path } : null
   }
 
   /**
