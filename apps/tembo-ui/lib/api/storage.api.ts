@@ -150,6 +150,19 @@ export const className = (id: string) =>
 
 /** How the storage engine is doing, as `GET /_tembo/health` reports it. Numbers are null where they do not apply. */
 export interface ServerHealth {
+  /** Null when the engine cannot say. */
+  transactions: {
+    inProgress: number
+    heldBack: number
+    /** Only for the people who run the server. */
+    list: {
+      id: string
+      startedAtMs: number
+      committed: boolean
+      operations: number
+      heldBack: boolean
+    }[]
+  } | null
   status: "ok" | "degraded"
   concerns: string[]
   /** Whether this person runs the server: only they see its folders, process and damaged files. */

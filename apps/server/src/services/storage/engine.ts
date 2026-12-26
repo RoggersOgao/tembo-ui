@@ -446,6 +446,16 @@ async function control<T>(
   return answer
 }
 
+export interface PendingTransaction {
+  id: string
+  startedAtMs: number
+  /** Every change is made; only what follows (copies to other servers, events) is left. */
+  committed: boolean
+  operations: number
+  /** Taking it back failed, so its files refuse changes until it is repaired, which is tried every 30 seconds. */
+  heldBack: boolean
+}
+
 /** One change of a transaction, as the engine reads it. */
 export type TransactionOperation =
   | { op: "copy"; key: string; from: { key: string }; ifNoneMatch?: "*" }
@@ -460,6 +470,13 @@ export const engine = {
       // Copies are names given to the same bytes, so even 1,000 are quick; this is for a busy disk
       timeoutMs: 120_000,
     }),
+
+  /** Transactions not yet finished: being made, or being taken back after a failure. */
+  transactions: () =>
+    control<PendingTransaction[]>(
+      "list the transactions in progress",
+      "transactions"
+    ),
 
   serverHealth: () =>
     control<ServerHealth>("read the health of the engine", "health"),

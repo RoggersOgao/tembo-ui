@@ -12,6 +12,7 @@ import {
   CircleCheck,
   Cpu,
   HardDrive,
+  Layers,
   RefreshCw,
   ShieldCheck,
   Zap,
@@ -38,7 +39,7 @@ import { PageHeader } from "@/components/layout/page-header"
 import { useServerHealth, useStartIntegrityCheck } from "@/hooks/use-buckets"
 import type { ServerHealth } from "@/lib/api/storage.api"
 import { WORKS } from "@/lib/docs/examples"
-import { formatBytes, formatDateTime, formatNumber } from "@/lib/format"
+import { formatBytes, formatDateTime, formatNumber, plural } from "@/lib/format"
 
 /** How many readings the live charts keep: 5 minutes, one every 5 seconds. */
 const KEEP = 60
@@ -676,6 +677,67 @@ export function ServerHealthPage() {
                           {d.key}
                         </span>{" "}
                         — {d.reason}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Layers aria-hidden="true" className="size-4" /> Transactions
+            </CardTitle>
+            <CardDescription>
+              Changes to many files that all happen or none do. One stays here
+              only while it is made or taken back.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!data ? (
+              <Skeleton className="h-20 w-full" />
+            ) : !data.transactions ? (
+              <p className="text-sm text-muted-foreground">
+                This engine does not say.
+              </p>
+            ) : (
+              <div className="grid gap-4">
+                <Facts
+                  rows={[
+                    ["In progress", formatNumber(data.transactions.inProgress)],
+                    [
+                      "Waiting for repair",
+                      formatNumber(data.transactions.heldBack),
+                    ],
+                  ]}
+                />
+                {data.transactions.heldBack > 0 && (
+                  <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                    Taking back a failed transaction did not work. Its files
+                    refuse changes until it does, which the engine tries every
+                    30 seconds. Look at the engine&apos;s log for why.
+                  </p>
+                )}
+                {data.admin && data.transactions.list.length > 0 && (
+                  <ul className="grid gap-1.5 text-sm">
+                    {data.transactions.list.map((t) => (
+                      <li key={t.id} className="flex flex-wrap gap-x-2">
+                        <span className="font-mono text-xs">{t.id}</span>
+                        <span className="text-muted-foreground">
+                          {plural(t.operations, "change")} ·{" "}
+                          {t.heldBack
+                            ? "waiting for repair"
+                            : t.committed
+                              ? "made, finishing"
+                              : "being made"}{" "}
+                          · since{" "}
+                          {formatDateTime(
+                            new Date(t.startedAtMs).toISOString()
+                          )}
+                        </span>
                       </li>
                     ))}
                   </ul>

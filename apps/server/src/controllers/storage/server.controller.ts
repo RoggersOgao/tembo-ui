@@ -15,7 +15,11 @@ export class ServerController {
    * the server see where it keeps files and its process; the rest is the same for everyone.
    */
   static health = async (req: Request, res: Response) => {
-    const health = await engine.serverHealth()
+    const [health, pending] = await Promise.all([
+      engine.serverHealth(),
+      // An engine from before transactions has no such list: not knowing is no reason to fail the page
+      engine.transactions().catch(() => null),
+    ])
     if (!isAdmin(req.user)) {
       health.settings = { ...health.settings, dataDir: null, coldDir: null }
       health.process = null
@@ -25,7 +29,19 @@ export class ServerController {
           last: { ...health.integrity.last, damaged: [] },
         }
     }
-    res.json(createSuccessResponse({ ...health, admin: isAdmin(req.user) }))
+    const transactions = pending && {
+      inProgress: pending.length,
+      heldBack: pending.filter((t) => t.heldBack).length,
+      // Which ones only for the people who run the server: they span everyone's buckets
+      list: isAdmin(req.user) ? pending.slice(0, 50) : [],
+    }
+    res.json(
+      createSuccessResponse({
+        ...health,
+        transactions,
+        admin: isAdmin(req.user),
+      })
+    )
   }
 
   /** Starts a check of every file for damage now, instead of at its next time. */
