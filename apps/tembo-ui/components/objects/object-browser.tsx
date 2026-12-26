@@ -2,7 +2,13 @@
 
 import { useCallback, useMemo, useRef, useState, type DragEvent } from "react"
 import { useRouter } from "next/navigation"
-import { FolderPlus, LayoutGrid, Trash2, Upload } from "lucide-react"
+import {
+  FolderInput,
+  FolderPlus,
+  LayoutGrid,
+  Trash2,
+  Upload,
+} from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { toast } from "@workspace/ui/components/toast"
 import { LoadError } from "@/components/common/load-error"
@@ -39,6 +45,7 @@ import {
 import { FileThumb } from "./file-thumb"
 import { FolderTile } from "./folder-tile"
 import { NewFolderDialog } from "./new-folder-dialog"
+import { MoveDialog, RenameFolderDialog } from "./move-dialog"
 import { UploadDialog } from "./upload-dialog"
 import { ObjectViewer } from "./object-viewer"
 import { PathBar } from "./path-bar"
@@ -74,6 +81,11 @@ export function ObjectBrowser({
   const [opened, setOpened] = useState<string | null>(null)
   const [sharing, setSharing] = useState<string | null>(null)
   const [newFolder, setNewFolder] = useState(false)
+  const [moving, setMoving] = useState<{
+    entries: Entry[]
+    done?: () => void
+  } | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [view, setView] = useViewMode("tembo.files.view", "list")
@@ -188,6 +200,8 @@ export function ObjectBrowser({
     (entry: Entry, action: EntryAction) => {
       if (action === "open") setOpened(entry.key)
       else if (action === "share") setSharing(entry.key)
+      else if (action === "move") setMoving({ entries: [entry] })
+      else if (action === "rename") setRenaming(entry.key)
       else if (action === "download")
         downloadObject(bucket.id, entry.key).catch((e) =>
           sayFailed("Could not download", e)
@@ -199,15 +213,16 @@ export function ObjectBrowser({
   const canUpload = useCan("files.upload")
   const canShare = useCan("files.share")
   const canDelete = useCan("files.delete")
+  const canUpdate = useCan("files.update")
   const columns = useMemo(
     () =>
       entryColumns(
         bucket.id,
         (key) => `/buckets/${bucket.id}?path=${encodeURIComponent(key)}`,
         act,
-        { share: canShare, delete: canDelete }
+        { share: canShare, update: canUpdate, delete: canDelete }
       ),
-    [bucket.id, act, canShare, canDelete]
+    [bucket.id, act, canShare, canUpdate, canDelete]
   )
 
   const existingSizes = useMemo(
@@ -425,19 +440,30 @@ export function ObjectBrowser({
               }
             : undefined
         }
-        selectionActions={(selected, clear) =>
-          canDelete && (
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={isDeleting}
-              onClick={() => void deleteEntries(selected, clear)}
-            >
-              <Trash2 aria-hidden="true" />{" "}
-              {isDeleting ? "Deleting…" : "Delete"}
-            </Button>
-          )
-        }
+        selectionActions={(selected, clear) => (
+          <>
+            {canUpdate && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setMoving({ entries: selected, done: clear })}
+              >
+                <FolderInput aria-hidden="true" /> Move
+              </Button>
+            )}
+            {canDelete && (
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={isDeleting}
+                onClick={() => void deleteEntries(selected, clear)}
+              >
+                <Trash2 aria-hidden="true" />{" "}
+                {isDeleting ? "Deleting…" : "Delete"}
+              </Button>
+            )}
+          </>
+        )}
         toolbar={{
           searchPlaceholder: "Search this folder…",
           search: table.search,
@@ -493,6 +519,23 @@ export function ObjectBrowser({
         path={path}
         open={newFolder}
         onClose={() => setNewFolder(false)}
+      />
+      <MoveDialog
+        bucketId={bucket.id}
+        path={path}
+        entries={moving?.entries ?? null}
+        onClose={(moved) => {
+          if (moved) {
+            moving?.done?.()
+            setOpened(null)
+          }
+          setMoving(null)
+        }}
+      />
+      <RenameFolderDialog
+        bucketId={bucket.id}
+        folder={renaming}
+        onClose={() => setRenaming(null)}
       />
       <ObjectViewer
         bucketId={bucket.id}

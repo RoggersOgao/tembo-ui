@@ -3,6 +3,7 @@ import {
   Archive,
   ArchiveX,
   Download,
+  FolderInput,
   FolderPlus,
   History,
   KeyRound,
@@ -38,6 +39,8 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "object.restore": { label: "Restored", icon: History },
   "object.purge": { label: "Deleted for good", icon: Trash2 },
   "folder.create": { label: "Created folder", icon: FolderPlus },
+  "folder.rename": { label: "Renamed a folder to", icon: PenLine },
+  "object.move": { label: "Moved", icon: FolderInput },
   "key.create": { label: "Created access key", icon: KeyRound },
   "key.revoke": { label: "Revoked access key", icon: KeyRound },
   "object.storage-class": {

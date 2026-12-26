@@ -420,6 +420,15 @@ export const storageApi = {
     ),
   rename: (id: string, input: { key: string; to: string }) =>
     api.post<{ key: string }>(`${bucket(id)}/objects/rename`, input),
+  move: (
+    id: string,
+    input: { keys: string[]; folders: string[]; to: string }
+  ) => api.post<{ moved: number }>(`${bucket(id)}/objects/move`, input),
+  renameFolder: (id: string, input: { folder: string; name: string }) =>
+    api.post<{ folder: string; moved: number }>(
+      `${bucket(id)}/folders/rename`,
+      input
+    ),
   share: (id: string, key: string, expiresIn: number) =>
     api.post<{ url: string; expiresAt: string }>(`${bucket(id)}/objects/link`, {
       key,

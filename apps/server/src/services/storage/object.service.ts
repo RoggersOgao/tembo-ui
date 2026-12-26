@@ -3,7 +3,13 @@
 // The files in a bucket, read straight from the engine. A "folder" is only the part of a key before a slash; an empty
 // one is kept by an empty object whose key ends in a slash, as on S3.
 
-import { badRequest, conflict, notFound } from "../../utils/http-error"
+import { ErrorCode } from "@intellisirn/api-utils"
+import {
+  badRequest,
+  conflict,
+  HttpError,
+  notFound,
+} from "../../utils/http-error"
 import { BucketService } from "./bucket.service"
 import { engine, type ObjectVersion, type VersionMarker } from "./engine"
 import { documentPdf, thumbnail, thumbnailKind } from "./thumbnails"
@@ -13,6 +19,12 @@ const PAGE = 1000
 const MAX_VERSIONS = 5000
 /** Deleting folders reads them first. Past this, emptying the bucket (a background job) is the tool. */
 const MAX_DELETE = 20_000
+/** A move is one transaction of a copy and a delete per file, and a transaction takes up to 1,000 changes. */
+const MAX_MOVE = 500
+
+const lastName = (key: string) => key.replace(/\/$/, "").split("/").pop()!
+const parentOf = (key: string) =>
+  key.replace(/\/$/, "").split("/").slice(0, -1).join("/").replace(/.+/, "$&/")
 
 /** Version ids begin with the time they were made, which settles two versions of the same second. */
 const newestFirst = (a: ObjectVersion, b: ObjectVersion) =>
@@ -416,5 +428,110 @@ export class ObjectService {
     const refused = await engine.remove(bucket.name, [...keys])
     await BucketService.filesChanged(userId, bucketId)
     return { bucket, deleted: keys.size - refused.length, refused }
+  }
+
+  /**
+   * Moves files and folders into another folder ("" is the top of the bucket), all of them or none: if one cannot be
+   * moved, such as when a file of that name is there already, nothing is.
+   */
+  static async move(
+    userId: string,
+    bucketId: string,
+    input: { keys: string[]; folders: string[]; to: string }
+  ) {
+    const bucket = await BucketService.own(userId, bucketId)
+    if (input.to && !input.to.endsWith("/"))
+      throw badRequest("A folder ends in a slash", "to")
+    const pairs: [string, string][] = input.keys.map((key) => [
+      key,
+      input.to + lastName(key),
+    ])
+    for (const folder of input.folders) {
+      if (!folder.endsWith("/"))
+        throw badRequest("A folder ends in a slash", "folders")
+      if (input.to.startsWith(folder))
+        throw badRequest("A folder cannot be moved into itself", "to")
+      const into = `${input.to}${lastName(folder)}/`
+      for (const key of await ObjectService.under(bucket.name, folder))
+        pairs.push([key, into + key.slice(folder.length)])
+    }
+    await ObjectService.relocate(bucket.name, pairs)
+    await BucketService.filesChanged(userId, bucketId)
+    return { bucket, moved: pairs.filter(([a, b]) => a !== b).length }
+  }
+
+  /** A new name for a folder, and so for everything in it, at once: all of it or nothing. */
+  static async renameFolder(
+    userId: string,
+    bucketId: string,
+    folder: string,
+    name: string
+  ) {
+    const bucket = await BucketService.own(userId, bucketId)
+    if (!folder.endsWith("/"))
+      throw badRequest("A folder ends in a slash", "folder")
+    const to = `${parentOf(folder)}${name}/`
+    if (to === folder) throw badRequest("That is its name already", "name")
+    const pairs = (await ObjectService.under(bucket.name, folder)).map(
+      (key): [string, string] => [key, to + key.slice(folder.length)]
+    )
+    await ObjectService.relocate(bucket.name, pairs)
+    await BucketService.filesChanged(userId, bucketId)
+    return { bucket, folder: to, moved: pairs.length }
+  }
+
+  /** Every key in a folder, its own marker included. */
+  private static async under(bucket: string, folder: string) {
+    const keys: string[] = []
+    let after: string | undefined
+    do {
+      const page = await engine.list(bucket, {
+        prefix: folder,
+        after,
+        limit: PAGE,
+      })
+      keys.push(...page.objects.map((o) => o.key))
+      after = page.next ?? undefined
+      if (keys.length > MAX_MOVE)
+        throw badRequest(
+          `That is more than ${MAX_MOVE.toLocaleString("en")} files. Move it in parts, a few folders at a time.`
+        )
+    } while (after)
+    return keys
+  }
+
+  /** Each file to its new name, in one transaction: copied there (never over a file), then deleted where it was. */
+  private static async relocate(bucket: string, pairs: [string, string][]) {
+    const moves = pairs.filter(([from, to]) => from !== to)
+    if (!pairs.length) throw notFound("File")
+    if (!moves.length) throw badRequest("It is there already", "to")
+    if (moves.length > MAX_MOVE)
+      throw badRequest(
+        `That is more than ${MAX_MOVE.toLocaleString("en")} files. Move it in parts, a few folders at a time.`
+      )
+    for (const [, to] of moves)
+      if (Buffer.byteLength(to) > 1024)
+        throw badRequest(
+          "A name would get longer than 1,024 bytes, folders included",
+          "to"
+        )
+    try {
+      await engine.transaction(bucket, [
+        ...moves.map(([from, to]) => ({
+          op: "copy" as const,
+          key: to,
+          from: { key: from },
+          ifNoneMatch: "*" as const,
+        })),
+        ...moves.map(([from]) => ({ op: "delete" as const, key: from })),
+      ])
+    } catch (error) {
+      if (error instanceof HttpError && error.code === ErrorCode.CONFLICT)
+        throw conflict(
+          "Nothing was moved: there already is a file with that name in that folder",
+          "to"
+        )
+      throw error
+    }
   }
 }

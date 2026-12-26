@@ -403,7 +403,7 @@ export interface RemoteServer {
 async function control<T>(
   what: string,
   path: string,
-  init: { method?: string; body?: unknown } = {}
+  init: { method?: string; body?: unknown; timeoutMs?: number } = {}
 ): Promise<T> {
   if (!ENV.TEMBO_CONTROL_TOKEN)
     throw new HttpError(
@@ -421,7 +421,7 @@ async function control<T>(
           ...(init.body ? { "content-type": "application/json" } : {}),
         },
         body: init.body ? JSON.stringify(init.body) : undefined,
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(init.timeoutMs ?? 15_000),
       }
     )
   } catch (error) {
@@ -438,14 +438,29 @@ async function control<T>(
   if (!res.ok) {
     const message = answer.error ?? `The storage engine said ${res.status}`
     if (res.status === 404) throw new HttpError(ErrorCode.NOT_FOUND, message)
-    if (res.status === 409) throw new HttpError(ErrorCode.CONFLICT, message)
+    if (res.status === 409 || res.status === 412)
+      throw new HttpError(ErrorCode.CONFLICT, message)
     if (res.status < 500) throw new HttpError(ErrorCode.BAD_REQUEST, message)
     throw new Error(`${what}: ${message}`)
   }
   return answer
 }
 
+/** One change of a transaction, as the engine reads it. */
+export type TransactionOperation =
+  | { op: "copy"; key: string; from: { key: string }; ifNoneMatch?: "*" }
+  | { op: "delete"; key: string }
+
 export const engine = {
+  /** Changes to files of one bucket that all happen or none do. At most 1,000. */
+  transaction: (bucket: string, operations: TransactionOperation[]) =>
+    control<{ id: string }>("make several changes at once", "transactions", {
+      method: "POST",
+      body: { bucket, operations },
+      // Copies are names given to the same bytes, so even 1,000 are quick; this is for a busy disk
+      timeoutMs: 120_000,
+    }),
+
   serverHealth: () =>
     control<ServerHealth>("read the health of the engine", "health"),
   startIntegrityCheck: () =>

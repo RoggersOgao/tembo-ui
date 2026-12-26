@@ -2,6 +2,8 @@ import Link from "next/link"
 import {
   Download,
   Folder,
+  FolderInput,
+  PenLine,
   Info,
   Link2,
   MoreHorizontal,
@@ -33,7 +35,13 @@ export interface Entry {
   /** A file's version, for its picture; empty for a folder. */
   etag: string
 }
-export type EntryAction = "open" | "download" | "share" | "delete"
+export type EntryAction =
+  | "open"
+  | "download"
+  | "share"
+  | "move"
+  | "rename"
+  | "delete"
 
 export const entrySorts: readonly SortDef<Entry>[] = [
   {
@@ -59,7 +67,7 @@ export const entryColumns = (
   folderHref: (key: string) => string,
   act: (entry: Entry, action: EntryAction) => void,
   /** What the person's role allows: the menu leaves out the rest */
-  may: { share: boolean; delete: boolean }
+  may: { share: boolean; update: boolean; delete: boolean }
 ): Col<Entry>[] => [
   selectColumn<Entry>(),
   {
@@ -156,8 +164,22 @@ export const entryColumns = (
                   <Link2 aria-hidden="true" /> Share link
                 </DropdownMenuItem>
               )}
-              {may.delete && <DropdownMenuSeparator />}
             </>
+          )}
+          {may.update && (
+            <>
+              {e.kind === "folder" && (
+                <DropdownMenuItem onClick={() => act(e, "rename")}>
+                  <PenLine aria-hidden="true" /> Rename
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => act(e, "move")}>
+                <FolderInput aria-hidden="true" /> Move to…
+              </DropdownMenuItem>
+            </>
+          )}
+          {may.delete && (e.kind === "file" || may.update) && (
+            <DropdownMenuSeparator />
           )}
           {may.delete && (
             <DropdownMenuItem

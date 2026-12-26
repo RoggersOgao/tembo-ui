@@ -212,6 +212,18 @@ router.post(
   can("files.update"),
   route(ObjectController.rename)
 )
+router.post(
+  "/buckets/:bucketId/objects/move",
+  requireScope("object:write"),
+  can("files.update"),
+  route(ObjectController.move)
+)
+router.post(
+  "/buckets/:bucketId/folders/rename",
+  requireScope("object:write"),
+  can("files.update"),
+  route(ObjectController.renameFolder)
+)
 router.get(
   "/buckets/:bucketId/objects/content",
   requireScope("object:read"),

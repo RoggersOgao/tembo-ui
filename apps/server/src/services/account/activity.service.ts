@@ -19,6 +19,8 @@ export type Action =
   | "object.delete"
   | "object.rename"
   | "object.transaction"
+  | "object.move"
+  | "folder.rename"
   | "object.restore"
   | "object.purge"
   | "folder.create"

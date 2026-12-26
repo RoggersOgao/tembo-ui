@@ -399,4 +399,65 @@ export class ObjectController {
     )
     res.json(createSuccessResponse({ deleted, refused }, "Deleted"))
   }
+
+  static move = async (req: Request, res: Response) => {
+    const keys = strings(req.body?.keys, "keys")
+    const folders = strings(req.body?.folders, "folders")
+    // "" is the top of the bucket, so it cannot be "required"
+    const to: unknown = req.body?.to
+    if (typeof to !== "string" || Buffer.byteLength(to) > 1024)
+      throw badRequest("Say which folder to move to", "to")
+    if (!keys.length && !folders.length) throw badRequest("Choose what to move")
+    const { moved } = await ObjectService.move(
+      req.user!.id,
+      param(req, "bucketId"),
+      { keys, folders, to }
+    )
+    const chosen = [...folders, ...keys]
+    await ActivityService.record(
+      req,
+      "object.move",
+      {
+        type: "object",
+        name: chosen.length === 1 ? chosen[0]! : `${chosen.length} items`,
+        bucketId: param(req, "bucketId"),
+      },
+      { to: to || "/", moved }
+    )
+    res.json(createSuccessResponse({ moved }, "Moved"))
+  }
+
+  static renameFolder = async (req: Request, res: Response) => {
+    const { folder, name } = await checkBody<{ folder: string; name: string }>(
+      req,
+      {
+        folder: "required|string|max:1024",
+        name: "required|string|min:1|max:200",
+      }
+    )
+    if (name.includes("/"))
+      throw badRequest("A folder name cannot have a slash in it", "name")
+    const renamed = await ObjectService.renameFolder(
+      req.user!.id,
+      param(req, "bucketId"),
+      folder,
+      name.trim()
+    )
+    await ActivityService.record(
+      req,
+      "folder.rename",
+      {
+        type: "object",
+        name: renamed.folder,
+        bucketId: param(req, "bucketId"),
+      },
+      { from: folder, moved: renamed.moved }
+    )
+    res.json(
+      createSuccessResponse(
+        { folder: renamed.folder, moved: renamed.moved },
+        "Renamed"
+      )
+    )
+  }
 }

@@ -113,6 +113,17 @@ export const useDeleteObjects = (bucketId: string) =>
     storageApi.deleteObjects(bucketId, input)
   )
 
+export const useMoveObjects = (bucketId: string) =>
+  useObjectChange(
+    bucketId,
+    (input: { keys: string[]; folders: string[]; to: string }) =>
+      storageApi.move(bucketId, input)
+  )
+export const useRenameFolder = (bucketId: string) =>
+  useObjectChange(bucketId, (input: { folder: string; name: string }) =>
+    storageApi.renameFolder(bucketId, input)
+  )
+
 export const useRestoreVersion = (bucketId: string) =>
   useObjectChange(bucketId, (input: { key: string; versionId: string }) =>
     storageApi.restore(bucketId, input)
