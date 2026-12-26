@@ -331,6 +331,61 @@ function checkKey(key: string): void {
     )
 }
 
+/** A video's adaptive stream, as `bucket.stream()` tells it. */
+export interface VideoStream {
+  state: "queued" | "encoding" | "ready" | "failed"
+  /** 0 to 1 while encoding */
+  progress: number
+  error: string | null
+  /** The quality levels made, such as h264_1080p */
+  rungs: string[]
+  /** The HLS master playlist, once ready */
+  master: string | null
+  /** The DASH manifest, once ready */
+  dash: string | null
+  poster: string | null
+  /** A WebVTT storyboard of seek-bar pictures */
+  thumbnails: string | null
+  expiresAt: string | null
+}
+
+/** A GET of a file with Tembo's own query names, signed: they are added before signing, so the signature covers them. */
+function signedGet(
+  s3: Parameters<typeof getSignedUrl>[0],
+  bucket: string,
+  key: string,
+  query: Record<string, string>,
+  options: { expiresIn: number; versionId?: string }
+): Promise<string> {
+  const command = new GetObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    VersionId: options.versionId,
+  })
+  command.middlewareStack.add(
+    (next) => (args) => {
+      const request = args.request as { query?: Record<string, string> }
+      request.query = { ...request.query, ...query }
+      return next(args)
+    },
+    { step: "build", name: "temboQuery" }
+  )
+  return getSignedUrl(s3, command, { expiresIn: options.expiresIn })
+}
+
+/** A refusal the engine answered as S3 XML, as a TemboError. */
+async function refusalOf(answer: Response, key: string): Promise<TemboError> {
+  const text = await answer.text().catch(() => "")
+  const code = /<Code>([^<]+)<\/Code>/.exec(text)?.[1] ?? `HTTP${answer.status}`
+  const message =
+    /<Message>([^<]+)<\/Message>/.exec(text)?.[1] ?? text.slice(0, 200)
+  return new TemboError(
+    message || `The engine answered ${answer.status}`,
+    code,
+    { status: answer.status, key }
+  )
+}
+
 export class Bucket {
   /** @internal */
   constructor(
@@ -886,6 +941,69 @@ export class Bucket {
         }),
       key
     )
+  }
+
+  /**
+   * An address of a picture made from a file, until it expires: a `thumbnail` that fits a square of that many pixels
+   * (for a video, its most typical frame near the start), or a `variant` such as `w_800,h_600,fit_cover,f_auto`. The
+   * engine makes and keeps it, in the best format the browser asks for. Fine for an `<img src>`.
+   */
+  async pictureLink(
+    key: string,
+    options: ({ thumbnail: number } | { variant: string }) & {
+      expiresIn?: Duration
+      versionId?: string
+    }
+  ): Promise<string> {
+    checkKey(key)
+    const query: Record<string, string> =
+      "thumbnail" in options
+        ? { "tembo-thumbnail": String(options.thumbnail) }
+        : { "tembo-variant": options.variant }
+    return this.run(
+      () =>
+        signedGet(this.s3, this.name, key, query, {
+          expiresIn: seconds(options.expiresIn ?? "1h"),
+          versionId: options.versionId,
+        }),
+      key
+    )
+  }
+
+  /**
+   * A video's adaptive stream (HLS and DASH, from its own size down to 144p). Asking for it queues one that was never
+   * made. Once `state` is "ready", give `master` to a player (hls.js, Safari, or any HLS player): its segments open
+   * under the same address until `expiresAt`, so the player signs nothing. Null when the file is not a video, or the
+   * engine makes no streams.
+   */
+  async stream(key: string): Promise<VideoStream | null> {
+    checkKey(key)
+    return this.run(async () => {
+      const url = await signedGet(
+        this.s3,
+        this.name,
+        key,
+        { "tembo-stream": "" },
+        { expiresIn: 60 }
+      )
+      const answer = await fetch(url)
+      if ([400, 415, 501].includes(answer.status)) return null
+      if (!answer.ok) throw await refusalOf(answer, key)
+      const body = (await answer.json()) as VideoStream
+      const at = (path: string | null) =>
+        path ? this.tembo.endpoint + path : null
+      return {
+        state: body.state,
+        progress: body.progress ?? 0,
+        error: body.error ?? null,
+        rungs: body.rungs ?? [],
+        master: at(body.master),
+        dash: at(body.dash),
+        poster: at(body.poster),
+        thumbnails: at(body.thumbnails),
+        expiresAt: body.expiresAt ?? null,
+      }
+    }, key)
   }
 
   /**

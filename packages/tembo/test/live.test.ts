@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 // Against a running Tembo. Set TEMBO_ENDPOINT, TEMBO_ACCESS_KEY_ID and TEMBO_SECRET_ACCESS_KEY to run these.
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import {
@@ -454,4 +455,60 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     await b.delete("a", { versionId, evenIfLocked: true })
     expect(await all(b.versions())).toEqual([])
   })
+
+  it("makes pictures from files and streams videos, when the engine has a renderer", async () => {
+    const key = "pictures/dot.png"
+    // A 1x1 PNG
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64"
+    )
+    await bucket.upload(key, png, { contentType: "image/png" })
+    const link = await bucket.pictureLink(key, { thumbnail: 64 })
+    expect(link).toContain("tembo-thumbnail=64")
+    const answer = await fetch(link, { headers: { accept: "image/webp" } })
+    if (answer.status === 501) return // this engine makes no pictures
+    expect(answer.status).toBe(200)
+    expect(answer.headers.get("content-type")).toBe("image/webp")
+    // Not a video: no stream
+    expect(await bucket.stream(key)).toBeNull()
+    await bucket.delete(key)
+  })
+
+  it("streams a video once the engine has encoded it", async () => {
+    const clip = join(folder, "clip.mp4")
+    const made = spawnSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=size=320x180:rate=15:duration=2",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-y",
+      clip,
+    ])
+    if (made.status !== 0) return // no ffmpeg here to make a video
+    await bucket.upload("videos/clip.mp4", clip, { contentType: "video/mp4" })
+    let stream = await bucket.stream("videos/clip.mp4")
+    if (stream === null) return // this engine makes no streams
+    for (
+      let i = 0;
+      i < 120 && stream?.state !== "ready" && stream?.state !== "failed";
+      i++
+    ) {
+      await new Promise((r) => setTimeout(r, 1000))
+      stream = await bucket.stream("videos/clip.mp4")
+    }
+    expect(stream?.state).toBe("ready")
+    expect(stream?.rungs).toEqual(["h264_144p"]) // 180p is not a rung: the one below it, never enlarged
+    // The playlist opens without signing, on the engine's own address
+    expect(stream!.master!.startsWith(tembo.endpoint + "/_stream/")).toBe(true)
+    const playlist = await fetch(stream!.master!)
+    expect(playlist.status).toBe(200)
+    expect(await playlist.text()).toContain("#EXTM3U")
+  }, 180_000)
 })

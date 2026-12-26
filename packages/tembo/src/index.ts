@@ -17,6 +17,7 @@ export type {
   UnfinishedUpload,
   UploadOptions,
   UploadTarget,
+  VideoStream,
 } from "./bucket.js"
 export {
   MAX_CHANGES,

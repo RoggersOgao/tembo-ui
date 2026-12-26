@@ -255,6 +255,28 @@ await bucket.delete("doc.txt", { versionId }) // that version, for good
 
 Older versions count towards the size of the bucket. `deleteVersionsAfterDays` removes them by themselves.
 
+## Pictures and video streams
+
+The engine makes pictures from stored files and streams videos, in sandboxed workers, and keeps what it makes.
+
+```ts
+// A thumbnail (a video's gives its most typical frame near the start), or any variant
+const thumb = await bucket.pictureLink("photos/beach.jpg", { thumbnail: 320 })
+const card = await bucket.pictureLink("photos/beach.jpg", {
+  variant: "w_800,h_600,fit_cover,f_auto",
+})
+
+// A video's adaptive stream: queued on upload, ready once encoded
+const stream = await bucket.stream("videos/talk.mp4")
+if (stream?.state === "ready")
+  player.src = stream.master // HLS; stream.dash for DASH
+else console.log(stream?.state, Math.round((stream?.progress ?? 0) * 100), "%")
+```
+
+Picture links are signed like `link()` and fine for `<img src>`. A stream's `master` and everything it names open
+under one short-lived address until `expiresAt`, so a player signs nothing; ask `stream()` again for a fresh one.
+`stream()` is `null` for a file that is not a video, or an engine without a renderer.
+
 ## Bucket settings
 
 ```js
