@@ -26,6 +26,30 @@ export const useObjectDetails = (bucketId: string, key: string | null) =>
     enabled: !!key,
   })
 
+/**
+ * A video's stream: asked again every few seconds while it is being made, and again before its address expires, so
+ * a viewer left open keeps playing.
+ */
+export const useStream = (bucketId: string, key: string, enabled: boolean) =>
+  useQuery({
+    queryKey: objectKeys.stream(bucketId, key),
+    queryFn: ({ signal }) => storageApi.stream(bucketId, key, signal),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => {
+      const stream = query.state.data
+      if (stream?.state === "queued" || stream?.state === "encoding")
+        return 4000
+      if (stream?.state === "ready" && stream.expiresAt)
+        return Math.max(
+          60_000,
+          Date.parse(stream.expiresAt) - Date.now() - 10 * 60_000
+        )
+      return false
+    },
+  })
+
 export const useVersions = (bucketId: string, key: string, enabled: boolean) =>
   useQuery({
     queryKey: objectKeys.versions(bucketId, key),

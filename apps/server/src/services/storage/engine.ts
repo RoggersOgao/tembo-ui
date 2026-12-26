@@ -56,6 +56,23 @@ import { ErrorCode } from "@intellisirn/api-utils"
 import { logger } from "@intellisirn/logger"
 
 import { ENV } from "../../config/config"
+
+/** A video's adaptive stream, as the engine tells it (`?tembo-stream`), with addresses a browser can open. */
+export interface StreamStatus {
+  state: "queued" | "encoding" | "ready" | "failed"
+  /** 0 to 1, while encoding */
+  progress: number
+  error: string | null
+  /** The quality levels made, such as h264_1080p */
+  rungs: string[]
+  /** The HLS master playlist, once ready: on the public address, open to anyone holding it until `expiresAt` */
+  master: string | null
+  dash: string | null
+  poster: string | null
+  /** A WebVTT storyboard of seek-bar pictures */
+  thumbnails: string | null
+  expiresAt: string | null
+}
 import { HttpError, notFound } from "../../utils/http-error"
 
 const clientFor = (endpoint: string) =>
@@ -1231,6 +1248,46 @@ export const engine = {
     getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), {
       expiresIn,
     }),
+
+  /**
+   * The adaptive stream of a video: asking for it queues one that was never made. Null when the file cannot be
+   * streamed (not a video, encrypted with the client's own key) or the engine has no renderer.
+   */
+  async stream(bucket: string, key: string): Promise<StreamStatus | null> {
+    const command = new GetObjectCommand({ Bucket: bucket, Key: key })
+    // Before signing, so the signature covers it
+    command.middlewareStack.add(
+      (next) => (args) => {
+        const request = args.request as { query?: Record<string, string> }
+        request.query = { ...request.query, "tembo-stream": "" }
+        return next(args)
+      },
+      { step: "build", name: "temboStream" }
+    )
+    const url = await getSignedUrl(s3, command, { expiresIn: 60 })
+    const answer = await fetch(url, { signal: AbortSignal.timeout(15000) })
+    if (answer.status === 404) throw notFound("File")
+    // 415: not a video; 501: no renderer; 400: encrypted with the client's own key
+    if ([400, 415, 501].includes(answer.status)) return null
+    if (!answer.ok)
+      throw new Error(
+        `The engine could not say how the stream is going (${answer.status})`
+      )
+    const status = (await answer.json()) as StreamStatus
+    const at = (path: string | null) =>
+      path ? ENV.TEMBO_S3_PUBLIC_ENDPOINT.replace(/\/+$/, "") + path : null
+    return {
+      state: status.state,
+      progress: status.progress ?? 0,
+      error: status.error ?? null,
+      rungs: status.rungs ?? [],
+      master: at(status.master),
+      dash: at(status.dash),
+      poster: at(status.poster),
+      thumbnails: at(status.thumbnails),
+      expiresAt: status.expiresAt ?? null,
+    }
+  },
 
   /** A link that opens one file without signing in, until it expires. */
   link: (bucket: string, key: string, expiresIn: number) =>

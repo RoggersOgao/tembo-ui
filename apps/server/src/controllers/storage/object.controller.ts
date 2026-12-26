@@ -66,6 +66,17 @@ export class ObjectController {
     )
   }
 
+  static stream = async (req: Request, res: Response) => {
+    const { key } = await checkQuery<{ key: string }>(req, {
+      key: "required|string|max:1024",
+    })
+    res.json(
+      createSuccessResponse(
+        await ObjectService.stream(req.user!.id, param(req, "bucketId"), key)
+      )
+    )
+  }
+
   static versions = async (req: Request, res: Response) => {
     const { key } = await checkQuery<{ key: string }>(req, {
       key: "required|string|max:1024",

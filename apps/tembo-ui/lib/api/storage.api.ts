@@ -28,6 +28,22 @@ export interface ObjectDetails {
   contentType: string
   etag: string
 }
+/** A video's adaptive stream (HLS, from its own size down to 144p), made by the engine in the background. */
+export interface StreamStatus {
+  state: "queued" | "encoding" | "ready" | "failed"
+  /** 0 to 1, while encoding */
+  progress: number
+  error: string | null
+  rungs: string[]
+  /** The HLS master playlist, once ready, until `expiresAt` */
+  master: string | null
+  dash: string | null
+  poster: string | null
+  /** A WebVTT storyboard for the seek bar */
+  thumbnails: string | null
+  expiresAt: string | null
+}
+
 export interface FileDetails extends ObjectDetails {
   storageClass: string
   /** An archived file can be read until then; null when it cannot be read now. */
@@ -374,6 +390,12 @@ export const storageApi = {
     params: { prefix?: string; after?: string },
     signal?: AbortSignal
   ) => api.get<ObjectPage>(`${bucket(id)}/objects${query(params)}`, signal),
+  /** Null when the file cannot be streamed, or the engine does not make streams. */
+  stream: (id: string, key: string, signal?: AbortSignal) =>
+    api.get<StreamStatus | null>(
+      `${bucket(id)}/objects/stream${query({ key })}`,
+      signal
+    ),
   details: (id: string, key: string, signal?: AbortSignal) =>
     api.get<FileDetails>(
       `${bucket(id)}/objects/details${query({ key })}`,

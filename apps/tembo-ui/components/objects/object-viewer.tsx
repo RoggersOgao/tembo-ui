@@ -3,8 +3,8 @@
 // A file opened: a large dialog in the same double frame as every dialog, the file itself on the left (a video in the
 // player, a PDF or office document to read, a picture, text) and what there is to know about it on the right.
 
-import { useEffect, useMemo, useState } from "react"
-import { MediaPlayer } from "@intellisirn/media-player"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { MediaPlayer, type HlsLike } from "@intellisirn/media-player"
 import "@intellisirn/media-player/styles.css"
 import {
   Archive,
@@ -36,6 +36,7 @@ import {
   useObjectDetails,
   useObjectText,
 } from "@/hooks/use-objects"
+import { useStream } from "@/hooks/use-objects"
 import { storageApi, type FileDetails } from "@/lib/api/storage.api"
 import { formatBytes, formatDateTime } from "@/lib/format"
 import type { Entry, EntryAction } from "./columns"
@@ -280,6 +281,75 @@ const archived = (file: FileDetails) =>
   file.storageClass !== "STANDARD_IA" &&
   !file.readableUntil
 
+/** hls.js, fetched only when a stream is played: most pages never need it. */
+let hlsLoading: Promise<HlsLike> | null = null
+const loadHls = () =>
+  (hlsLoading ??= import("hls.js").then((m) => m.default as unknown as HlsLike))
+
+/**
+ * A video: its adaptive stream once the engine has made it, with a quality menu and seek-bar pictures; the file
+ * itself until then. A new address (the stream becoming ready, or its token renewed) picks up where playback was.
+ */
+function VideoPreview({
+  bucketId,
+  entry,
+  src,
+}: {
+  bucketId: string
+  entry: Entry
+  src: string
+}) {
+  const stream = useStream(bucketId, entry.key, true).data
+  const [hls, setHls] = useState<HlsLike | null>(null)
+  const time = useRef(0)
+  const playing = useRef(false)
+  const ready = stream?.state === "ready" && !!stream.master
+  useEffect(() => {
+    if (ready) void loadHls().then((h) => setHls(() => h))
+  }, [ready])
+
+  // Not switched to the stream under someone already watching the file; a renewed token always is
+  const [source, setSource] = useState<string | null>(null)
+  const [resume, setResume] = useState({ time: 0, play: false })
+  const wanted = ready && hls ? stream.master : null
+  useEffect(() => {
+    if (!wanted || wanted === source) return
+    if (source === null && playing.current) return
+    setResume({ time: time.current, play: playing.current })
+    setSource(wanted)
+  }, [wanted, source])
+
+  const making = stream?.state === "queued" || stream?.state === "encoding"
+  return (
+    <div className="absolute inset-0 p-3 sm:p-4">
+      <MediaPlayer
+        key={source ?? src}
+        src={source ?? src}
+        hls={source ? (hls ?? undefined) : undefined}
+        poster={source ? (stream?.poster ?? undefined) : undefined}
+        thumbnails={source ? (stream?.thumbnails ?? "auto") : "auto"}
+        crossOrigin={source ? "anonymous" : undefined}
+        startTime={resume.time || undefined}
+        autoPlay={resume.play}
+        title={entry.name}
+        accentColor="var(--primary)"
+        style={{ aspectRatio: "auto", height: "100%" }}
+        onTimeUpdate={(t) => (time.current = t)}
+        onPlay={() => (playing.current = true)}
+        onPause={() => (playing.current = false)}
+        onEnded={() => (playing.current = false)}
+      />
+      {making && (
+        <div className="pointer-events-none absolute top-6 right-6 rounded-md bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur sm:top-7 sm:right-7">
+          {stream.state === "queued"
+            ? "Preparing streaming quality…"
+            : `Preparing streaming quality… ${Math.round(stream.progress * 100)}%`}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** The file itself, as large as the space allows. */
 function Preview({
   bucketId,
@@ -308,16 +378,7 @@ function Preview({
     )
 
   if (kind === "video")
-    return (
-      <div className="absolute inset-0 p-3 sm:p-4">
-        <MediaPlayer
-          src={src}
-          title={entry.name}
-          accentColor="var(--primary)"
-          style={{ aspectRatio: "auto", height: "100%" }}
-        />
-      </div>
-    )
+    return <VideoPreview bucketId={bucketId} entry={entry} src={src} />
   if (kind === "image")
     return (
       // Private and any size: the image optimizer can neither read nor help it

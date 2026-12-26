@@ -80,6 +80,12 @@ export class ObjectService {
     }
   }
 
+  /** A video's adaptive stream: how it is going, and once ready where to play it. */
+  static async stream(userId: string, bucketId: string, key: string) {
+    const bucket = await BucketService.own(userId, bucketId)
+    return engine.stream(bucket.name, key)
+  }
+
   static async details(userId: string, bucketId: string, key: string) {
     const bucket = await BucketService.own(userId, bucketId)
     const [head, tags, publicUrl, health] = await Promise.all([
