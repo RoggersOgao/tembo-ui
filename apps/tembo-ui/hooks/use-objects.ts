@@ -50,6 +50,30 @@ export const useStream = (bucketId: string, key: string, enabled: boolean) =>
     },
   })
 
+/**
+ * A picture's Deep Zoom address, for this version of it (by ETag), asked again ten minutes before it expires so a
+ * viewer left open keeps loading tiles.
+ */
+export const useZoom = (
+  bucketId: string,
+  key: string,
+  etag: string,
+  enabled: boolean
+) =>
+  useQuery({
+    queryKey: objectKeys.zoom(bucketId, key, etag),
+    queryFn: ({ signal }) => storageApi.zoom(bucketId, key, signal),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => {
+      const zoom = query.state.data
+      return zoom
+        ? Math.max(60_000, Date.parse(zoom.expiresAt) - Date.now() - 10 * 60_000)
+        : false
+    },
+  })
+
 export const useVersions = (bucketId: string, key: string, enabled: boolean) =>
   useQuery({
     queryKey: objectKeys.versions(bucketId, key),

@@ -67,6 +67,17 @@ export class ObjectController {
     )
   }
 
+  static zoom = async (req: Request, res: Response) => {
+    const { key } = await checkQuery<{ key: string }>(req, {
+      key: "required|string|max:1024",
+    })
+    res.json(
+      createSuccessResponse(
+        await ObjectService.zoom(req.user!.id, param(req, "bucketId"), key)
+      )
+    )
+  }
+
   static stream = async (req: Request, res: Response) => {
     const { key } = await checkQuery<{ key: string }>(req, {
       key: "required|string|max:1024",

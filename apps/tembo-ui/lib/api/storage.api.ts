@@ -28,6 +28,11 @@ export interface ObjectDetails {
   contentType: string
   etag: string
 }
+/** A large picture as Deep Zoom: its descriptor, with every tile beside it under one short-lived token. */
+export interface ZoomImage {
+  dzi: string
+  expiresAt: string
+}
 /** A video's adaptive stream (HLS, from its own size down to 144p), made by the engine in the background. */
 export interface StreamStatus {
   state: "queued" | "encoding" | "ready" | "failed"
@@ -390,6 +395,9 @@ export const storageApi = {
     params: { prefix?: string; after?: string },
     signal?: AbortSignal
   ) => api.get<ObjectPage>(`${bucket(id)}/objects${query(params)}`, signal),
+  /** Null when the engine makes no pictures, or the file cannot be one. */
+  zoom: (id: string, key: string, signal?: AbortSignal) =>
+    api.get<ZoomImage | null>(`${bucket(id)}/objects/zoom${query({ key })}`, signal),
   /** Null when the file cannot be streamed, or the engine does not make streams. */
   stream: (id: string, key: string, signal?: AbortSignal) =>
     api.get<StreamStatus | null>(

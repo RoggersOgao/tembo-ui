@@ -14,6 +14,8 @@ export const objectKeys = {
     [...objectKeys.bucket(id), "detail", key] as const,
   stream: (id: string, key: string) =>
     [...objectKeys.bucket(id), "stream", key] as const,
+  zoom: (id: string, key: string, etag: string) =>
+    [...objectKeys.bucket(id), "zoom", key, etag] as const,
   versions: (id: string, key: string) =>
     [...objectKeys.bucket(id), "versions", key] as const,
   deleted: (id: string) => [...objectKeys.bucket(id), "deleted"] as const,

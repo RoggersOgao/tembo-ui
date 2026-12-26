@@ -1277,6 +1277,27 @@ export const engine = {
    * The adaptive stream of a video: asking for it queues one that was never made. Null when the file cannot be
    * streamed (not a video, encrypted with the client's own key) or the engine has no renderer.
    */
+  /**
+   * A large picture as Deep Zoom: its descriptor's address, with every tile beside it under the same short-lived
+   * token, so a viewer loads only what it shows and signs nothing. Null when the engine makes no pictures, or the
+   * file cannot be one.
+   */
+  async zoom(
+    bucket: string,
+    key: string
+  ): Promise<{ dzi: string; expiresAt: string } | null> {
+    const answer = await temboGet(bucket, key, { "tembo-zoom": "" })
+    if (answer.status === 404) throw notFound("File")
+    if ([400, 415, 501].includes(answer.status)) return null
+    if (!answer.ok)
+      throw new Error(`The engine could not open the zoom (${answer.status})`)
+    const body = (await answer.json()) as { dzi: string; expiresAt: string }
+    return {
+      dzi: ENV.TEMBO_S3_PUBLIC_ENDPOINT.replace(/\/+$/, "") + body.dzi,
+      expiresAt: body.expiresAt,
+    }
+  },
+
   async stream(bucket: string, key: string): Promise<StreamStatus | null> {
     const answer = await temboGet(bucket, key, { "tembo-stream": "" })
     if (answer.status === 404) throw notFound("File")

@@ -44,6 +44,7 @@ import { hasThumbnail, isOffice, previewOf } from "./file-kind"
 import { FileThumb } from "./file-thumb"
 import { ObjectStorage } from "./object-storage"
 import { Versions } from "./versions"
+import { ZoomPreview, zoomable } from "./zoom-preview"
 
 interface Props {
   bucketId: string
@@ -379,6 +380,15 @@ function Preview({
 
   if (kind === "video")
     return <VideoPreview bucketId={bucketId} entry={entry} src={src} />
+  if (kind === "image" && zoomable(file.contentType, file.size))
+    return (
+      <ZoomPreview
+        bucketId={bucketId}
+        objectKey={entry.key}
+        etag={file.etag}
+        src={src}
+      />
+    )
   if (kind === "image")
     return (
       // Private and any size: the image optimizer can neither read nor help it
