@@ -51,3 +51,12 @@ export const clusterKeys = {
   locate: (bucket: string, key: string) =>
     ["cluster", "locate", bucket, key] as const,
 }
+export const snapshotKeys = {
+  bucket: (bucketId: string) => ["snapshots", bucketId] as const,
+  overview: (bucketId: string) =>
+    [...snapshotKeys.bucket(bucketId), "overview"] as const,
+  files: (bucketId: string, snapshotId: string, prefix: string) =>
+    [...snapshotKeys.bucket(bucketId), "files", snapshotId, prefix] as const,
+  restores: (bucketId: string) =>
+    [...snapshotKeys.bucket(bucketId), "restores"] as const,
+}

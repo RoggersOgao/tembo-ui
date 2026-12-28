@@ -1,7 +1,10 @@
 import {
   PenLine,
   Archive,
+  ArchiveRestore,
   ArchiveX,
+  Camera,
+  CalendarClock,
   Download,
   FolderInput,
   FolderPlus,
@@ -55,6 +58,16 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "cluster.member": { label: "Changed the state of", icon: Server },
   "cluster.repair": { label: "Started a repair of the", icon: Server },
   "cluster.erasure": { label: "Changed erasure coding of", icon: Layers },
+  "snapshot.create": { label: "Took a snapshot of", icon: Camera },
+  "snapshot.delete": { label: "Deleted a snapshot of", icon: Trash2 },
+  "snapshot.restore": {
+    label: "Restored files from a snapshot into",
+    icon: ArchiveRestore,
+  },
+  "snapshot.schedule": {
+    label: "Changed the snapshot schedule of",
+    icon: CalendarClock,
+  },
 }
 
 export const actionOf = (action: string) =>
