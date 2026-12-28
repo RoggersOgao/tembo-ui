@@ -18,6 +18,7 @@ import {
 } from "../../middlewares/rate-limit.middleware"
 import { CHUNK } from "../../services/storage/upload.service"
 import { route } from "../../utils/http-error"
+import auditRoutes from "./audit.routes"
 
 const router = Router()
 router.use(authMiddleware)
@@ -374,5 +375,7 @@ router.delete(
   can("replication.manage"),
   route(ServerController.removeRemote)
 )
+
+router.use(auditRoutes)
 
 export default router

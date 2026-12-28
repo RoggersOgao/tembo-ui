@@ -35,6 +35,9 @@ export type Action =
   | "backup.create"
   | "backup.restore"
   | "backup.delete"
+  | "audit.retention"
+  | "audit.export"
+  | "audit.bundle"
 
 export interface ActivityQuery {
   page: number

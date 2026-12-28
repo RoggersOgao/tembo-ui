@@ -441,7 +441,7 @@ export interface RemoteServer {
 }
 
 /** Asks the engine about itself, under /_tembo/, with the control token. */
-async function control<T>(
+export async function control<T>(
   what: string,
   path: string,
   init: { method?: string; body?: unknown; timeoutMs?: number } = {}
