@@ -120,7 +120,8 @@ export function AuditRecords({ filter }: { filter: AuditFilter }) {
       />
     )
 
-  const rows = data?.items ?? []
+  // The engine pages hour by hour and, within an hour, who by who: in time order on the page
+  const rows = [...(data?.items ?? [])].sort((a, b) => a.time - b.time)
   return (
     <div className="grid gap-3">
       <div className="overflow-x-auto rounded-lg border">

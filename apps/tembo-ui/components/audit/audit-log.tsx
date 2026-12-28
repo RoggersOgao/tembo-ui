@@ -250,7 +250,7 @@ export function AuditLogPage() {
         <CardHeader>
           <CardTitle>Records</CardTitle>
           <CardDescription>
-            Oldest first. Open one to see all it holds.
+            Oldest first, an hour at a time. Open one to see all it holds.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
