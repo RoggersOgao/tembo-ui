@@ -59,6 +59,23 @@ needed.
    certbot adds the HTTPS blocks and the redirect from HTTP. The config has been checked with `nginx -t`
    together with the Intellisirn one.
 
+   **Video streams are cached by nginx** (`location /_stream/` and the `proxy_cache_path` line above the first
+   `server`): every viewer given a video in the same hour gets the same addresses, so nginx keeps one copy of each
+   segment, for as long as the engine says (never past the address's token), up to 20 GB. To add it to a server
+   set up before it, don't copy the file over the one certbot changed (its HTTPS blocks would go): copy the
+   `proxy_cache_path` line to the top of `/etc/nginx/sites-available/drive.intellisirn.com.conf`, and the whole
+   `location /_stream/ { … }` block into every `server` block for `s3.intellisirn.com` (the HTTPS one certbot added,
+   and the HTTP one), above `location /`. Then `sudo nginx -t && sudo systemctl reload nginx`, and check it:
+
+   ```
+   # Any stream address from the dashboard's video viewer (the network tab, a .m4s file): twice
+   curl -s -o /dev/null -D - "https://s3.intellisirn.com/_stream/…/seg_00001.m4s" | grep -i x-cache-status
+   # X-Cache-Status: MISS the first time, HIT after
+   ```
+
+   A CDN in front of `s3.intellisirn.com` works the same way: cache `/_stream/*`, following the origin's
+   `Cache-Control`, and nothing else on that host.
+
 6. **Email links.** In the Intellisirn console, under the project's Policies, set **Your app's address** to
    `https://drive.intellisirn.com`. Signing in works without it: the dashboard signs people in through its own
    server, with the project's API key. This setting decides where the links in emails open (verify, reset password,

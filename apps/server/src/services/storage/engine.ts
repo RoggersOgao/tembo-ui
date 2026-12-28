@@ -164,7 +164,8 @@ export interface StreamStatus {
   error: string | null
   /** The quality levels made, such as h264_1080p */
   rungs: string[]
-  /** The HLS master playlist, once ready: on the public address, open to anyone holding it until `expiresAt` */
+  /** The HLS master playlist, as soon as it can be played (its 360p is made first, larger sizes join it under a new
+   * address while `state` is still "encoding"): on the public address, open to anyone holding it until `expiresAt` */
   master: string | null
   dash: string | null
   poster: string | null

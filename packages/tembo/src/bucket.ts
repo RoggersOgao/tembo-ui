@@ -362,10 +362,16 @@ export interface VideoStream {
   error: string | null
   /** The quality levels made, such as h264_1080p */
   rungs: string[]
-  /** The HLS master playlist, once ready */
+  /**
+   * The HLS master playlist, as soon as the stream can be played: its first size (360p) is made before the rest, so
+   * this is there while `state` is still "encoding". Larger sizes join it as they're made, each time under a new
+   * address: play the new one to have them.
+   */
   master: string | null
-  /** The DASH manifest, once ready */
+  /** The DASH manifest, as `master` */
   dash: string | null
+  /** Whether it can be played already: ready, or encoding with its first sizes made */
+  playable: boolean
   poster: string | null
   /** A WebVTT storyboard of seek-bar pictures */
   thumbnails: string | null
@@ -1020,6 +1026,7 @@ export class Bucket {
         progress: body.progress ?? 0,
         error: body.error ?? null,
         rungs: body.rungs ?? [],
+        playable: body.playable ?? (body.state === "ready" && !!body.master),
         master: at(body.master),
         dash: at(body.dash),
         poster: at(body.poster),

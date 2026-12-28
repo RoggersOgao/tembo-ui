@@ -304,7 +304,8 @@ function VideoPreview({
   const [hls, setHls] = useState<HlsLike | null>(null)
   const time = useRef(0)
   const playing = useRef(false)
-  const ready = stream?.state === "ready" && !!stream.master
+  // Playable as soon as its first size is made (360p); larger ones join it as they're made, under a new address
+  const ready = !!stream?.master && stream.state !== "failed"
   useEffect(() => {
     if (ready) void loadHls().then((h) => setHls(() => h))
   }, [ready])
@@ -320,7 +321,6 @@ function VideoPreview({
     setSource(wanted)
   }, [wanted, source])
 
-  const making = stream?.state === "queued" || stream?.state === "encoding"
   return (
     <div className="absolute inset-0 p-3 sm:p-4">
       <MediaPlayer
@@ -340,13 +340,6 @@ function VideoPreview({
         onPause={() => (playing.current = false)}
         onEnded={() => (playing.current = false)}
       />
-      {making && (
-        <div className="pointer-events-none absolute top-6 right-6 rounded-md bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur sm:top-7 sm:right-7">
-          {stream.state === "queued"
-            ? "Preparing streaming quality…"
-            : `Preparing streaming quality… ${Math.round(stream.progress * 100)}%`}
-        </div>
-      )}
     </div>
   )
 }

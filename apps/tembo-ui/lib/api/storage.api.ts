@@ -49,7 +49,7 @@ export interface StreamStatus {
   progress: number
   error: string | null
   rungs: string[]
-  /** The HLS master playlist, once ready, until `expiresAt` */
+  /** The HLS master playlist, as soon as it can be played (360p first, larger sizes later under a new address), until `expiresAt` */
   master: string | null
   dash: string | null
   poster: string | null

@@ -101,7 +101,9 @@ function HoverVideo({
   const [at, setAt] = useState(0)
   const ending = objectKey.split(".").pop()?.toLowerCase() ?? ""
   const master =
-    stream.data?.state === "ready" ? (stream.data.master ?? null) : null
+    stream.data && stream.data.state !== "failed"
+      ? (stream.data.master ?? null)
+      : null
   // The stream once it's known whether there is one; the file meanwhile, if a browser plays it as it is
   const decided = !stream.isPending
   const file =

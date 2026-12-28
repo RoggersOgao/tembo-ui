@@ -93,6 +93,8 @@ services:
       TEMBO_AUDIT_RETENTION_DAYS: ${TEMBO_AUDIT_RETENTION_DAYS:-}
       # Snapshots each bucket may keep (empty: 64)
       TEMBO_SNAPSHOT_MAX_PER_BUCKET: ${TEMBO_SNAPSHOT_MAX_PER_BUCKET:-}
+      # Video formats beside H.264 in every stream: av1 and/or hevc (empty: H.264 alone)
+      TEMBO_STREAM_CODECS: ${TEMBO_STREAM_CODECS:-}
       RUST_LOG: ${RUST_LOG:-info}
     volumes: ["objects:/data"]
     ports: ["127.0.0.1:${S3_PORT:-9100}:9000"]
