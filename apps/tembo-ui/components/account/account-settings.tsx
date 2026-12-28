@@ -23,6 +23,7 @@ import {
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group"
 import { PageHeader } from "@/components/layout/page-header"
+import { MyUsage } from "@/components/limits/my-usage"
 import { ProfilePicture } from "./profile-picture"
 import { ServerSettings } from "./server-settings"
 
@@ -61,6 +62,7 @@ export function AccountSettings() {
           </CardContent>
         </Card>
         <ProfilePicture />
+        <MyUsage />
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>

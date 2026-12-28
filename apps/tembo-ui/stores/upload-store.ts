@@ -178,10 +178,13 @@ export async function persist<T>(
     } catch (error) {
       if (signal.aborted || !passing(error)) throw error
       const wait = Math.min(LONGEST_WAIT_MS, 1000 * 2 ** attempt)
+      const busy = error instanceof ApiError && error.status === 429
       waiting(
-        navigator.onLine
-          ? `Server not answering: trying again in ${Math.round(wait / 1000)} s`
-          : "Offline: goes on when the connection is back"
+        busy
+          ? `Too many requests: trying again in ${Math.round(wait / 1000)} s`
+          : navigator.onLine
+            ? `Server not answering: trying again in ${Math.round(wait / 1000)} s`
+            : "Offline: goes on when the connection is back"
       )
       await pause(wait, signal)
       if (signal.aborted) throw error

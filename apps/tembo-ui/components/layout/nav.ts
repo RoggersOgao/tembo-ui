@@ -3,6 +3,7 @@ import {
   ArchiveRestore,
   Boxes,
   CodeXml,
+  Gauge,
   KeyRound,
   LayoutDashboard,
   Repeat,
@@ -68,6 +69,12 @@ export const NAV = [
     href: "/server",
     label: "Server",
     icon: Server,
+    permission: "server.manage",
+  },
+  {
+    href: "/limits",
+    label: "Limits",
+    icon: Gauge,
     permission: "server.manage",
   },
 ] as const satisfies readonly {

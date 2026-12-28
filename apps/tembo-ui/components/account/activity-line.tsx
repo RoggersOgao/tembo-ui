@@ -5,6 +5,7 @@ import {
   Download,
   FolderInput,
   FolderPlus,
+  Gauge,
   History,
   KeyRound,
   Layers,
@@ -52,6 +53,8 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "kms.update": { label: "Turned on or off KMS key", icon: KeyRound },
   "remote.create": { label: "Added server", icon: Server },
   "remote.delete": { label: "Removed server", icon: Server },
+  "limits.update": { label: "Changed the limits of", icon: Gauge },
+  "limits.reset": { label: "Reset to the defaults the limits of", icon: Gauge },
 }
 
 export const actionOf = (action: string) =>
