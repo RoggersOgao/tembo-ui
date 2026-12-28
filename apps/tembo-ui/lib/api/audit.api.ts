@@ -36,6 +36,8 @@ export type AuditStatus =
       bucket: string | null
       signingKeySource: string
       publicKey: string
+      /** The start of the oldest hour the log holds; null while empty, missing from older engines. */
+      oldestMs?: number | null
       retention: AuditRetention
       keys: AuditKeys | null
     }

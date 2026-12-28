@@ -89,11 +89,16 @@ function Status({ s }: { s: Extract<AuditStatus, { enabled: true }> }) {
         <Tile
           label="Kept"
           value={plural(s.retentionDays, "day")}
-          hint={
+          hint={[
             s.retentionOverrides > 0
               ? `${plural(s.retentionOverrides, "tenant")} with its own time`
-              : "for every tenant"
-          }
+              : "for every tenant",
+            // Engines before it was reported leave it out
+            s.oldestMs != null &&
+              `records since ${new Date(s.oldestMs).toLocaleDateString(undefined, { dateStyle: "medium" })}`,
+          ]
+            .filter(Boolean)
+            .join(", ")}
         />
         <Tile
           label="Write errors"

@@ -34,6 +34,8 @@ export interface AuditStatus {
   signingKeySource: string
   /** Ed25519, as hex */
   publicKey: string
+  /** The start of the oldest hour the log holds, null while empty; engines before it was reported leave it out. */
+  oldestMs?: number | null
 }
 
 /** GET /_tembo/audit/key */

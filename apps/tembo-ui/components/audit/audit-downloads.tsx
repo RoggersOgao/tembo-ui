@@ -12,7 +12,40 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { toast } from "@workspace/ui/components/toast"
 import { auditApi, type AuditFilter } from "@/lib/api/audit.api"
+
+/**
+ * Before a download starts, the log is asked whether it still answers: a browser saves a refusal as the file, so
+ * the person would get a file of JSON instead of their records, and no word of why.
+ */
+async function stillOn(event: React.MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault()
+  const link = event.currentTarget
+  try {
+    const status = await auditApi.status()
+    if (!status.enabled) {
+      toast.add({
+        type: "error",
+        title: "The audit log is off",
+        description: status.message,
+      })
+      return
+    }
+  } catch (error) {
+    toast.add({
+      type: "error",
+      title: "The download could not start",
+      description:
+        error instanceof Error ? error.message : "The server did not answer.",
+    })
+    return
+  }
+  const go = document.createElement("a")
+  go.href = link.href
+  go.download = ""
+  go.click()
+}
 
 function DownloadLink({
   href,
@@ -29,6 +62,7 @@ function DownloadLink({
       <a
         href={href}
         download
+        onClick={stillOn}
         className={buttonVariants({ variant: "outline", size: "sm" })}
       >
         <Download aria-hidden="true" /> {label}
