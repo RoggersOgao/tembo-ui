@@ -331,6 +331,13 @@ function checkKey(key: string): void {
     )
 }
 
+/** A picture's Deep Zoom tiles, as `bucket.zoom()` gives them. */
+export interface PictureZoom {
+  /** The DZI descriptor, for OpenSeadragon's `tileSources` */
+  dzi: string
+  expiresAt: string
+}
+
 /** A video's adaptive stream, as `bucket.stream()` tells it. */
 export interface VideoStream {
   state: "queued" | "encoding" | "ready" | "failed"
@@ -1003,6 +1010,29 @@ export class Bucket {
         thumbnails: at(body.thumbnails),
         expiresAt: body.expiresAt ?? null,
       }
+    }, key)
+  }
+
+  /**
+   * A large picture as Deep Zoom tiles, for a viewer such as OpenSeadragon: `dzi` is the descriptor's address, and
+   * its tiles open under the same address until `expiresAt`, so the viewer loads only what it shows and signs nothing.
+   * Null when the file is not a picture, or the engine makes no pictures.
+   */
+  async zoom(key: string): Promise<PictureZoom | null> {
+    checkKey(key)
+    return this.run(async () => {
+      const url = await signedGet(
+        this.s3,
+        this.name,
+        key,
+        { "tembo-zoom": "" },
+        { expiresIn: 60 }
+      )
+      const answer = await fetch(url)
+      if ([400, 415, 501].includes(answer.status)) return null
+      if (!answer.ok) throw await refusalOf(answer, key)
+      const body = (await answer.json()) as { dzi: string; expiresAt: string }
+      return { dzi: this.tembo.endpoint + body.dzi, expiresAt: body.expiresAt }
     }, key)
   }
 

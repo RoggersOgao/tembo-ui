@@ -472,6 +472,12 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     expect(answer.headers.get("content-type")).toBe("image/webp")
     // Not a video: no stream
     expect(await bucket.stream(key)).toBeNull()
+    // Deep Zoom: a descriptor on the engine's own address that opens without signing
+    const zoom = await bucket.zoom(key)
+    expect(zoom!.dzi.startsWith(tembo.endpoint + "/_zoom/")).toBe(true)
+    const dzi = await fetch(zoom!.dzi)
+    expect(dzi.status).toBe(200)
+    expect(await dzi.text()).toContain("<Image")
     await bucket.delete(key)
   })
 

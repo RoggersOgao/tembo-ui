@@ -271,11 +271,16 @@ const stream = await bucket.stream("videos/talk.mp4")
 if (stream?.state === "ready")
   player.src = stream.master // HLS; stream.dash for DASH
 else console.log(stream?.state, Math.round((stream?.progress ?? 0) * 100), "%")
+
+// A large picture as Deep Zoom tiles, for a viewer such as OpenSeadragon
+const zoom = await bucket.zoom("photos/panorama.jpg")
+if (zoom) OpenSeadragon({ element, tileSources: zoom.dzi })
 ```
 
 Picture links are signed like `link()` and fine for `<img src>`. A stream's `master` and everything it names open
 under one short-lived address until `expiresAt`, so a player signs nothing; ask `stream()` again for a fresh one.
-`stream()` is `null` for a file that is not a video, or an engine without a renderer.
+`stream()` is `null` for a file that is not a video, or an engine without a renderer. `zoom()` works the same way: its
+tiles open under the descriptor's address until `expiresAt`, and it is `null` for a file that is not a picture.
 
 ## Bucket settings
 

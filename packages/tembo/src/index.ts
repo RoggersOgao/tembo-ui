@@ -18,6 +18,7 @@ export type {
   UploadOptions,
   UploadTarget,
   VideoStream,
+  PictureZoom,
 } from "./bucket.js"
 export {
   MAX_CHANGES,
