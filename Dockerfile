@@ -46,8 +46,8 @@ FROM node AS server
 ENV NODE_ENV=production PORT=5001
 # What draws the folders' and files' previews (services/storage/thumbnails.ts): ffmpeg for images, videos and text,
 # pdftoppm for PDFs, and the text's font. Office documents also need LibreOffice, which is large: build with
-# --build-arg OFFICE_PREVIEWS=1 to add it; without it they show their drawing instead.
-ARG OFFICE_PREVIEWS=0
+# --build-arg OFFICE_PREVIEWS=0 to leave it out; then they show their drawing instead.
+ARG OFFICE_PREVIEWS=1
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg poppler-utils fonts-dejavu-core \
  && if [ "$OFFICE_PREVIEWS" = "1" ]; then apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui; fi \

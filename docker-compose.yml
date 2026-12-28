@@ -103,7 +103,12 @@ services:
 
   # One-shot: makes the tables match the Prisma schema, then exits. The API waits for it.
   migrate:
-    build: { context: ., target: server }
+    build: &server-build
+      context: .
+      target: server
+      # LibreOffice, for previews of office documents (Word, Excel, PowerPoint, OpenDocument) and opening them in the
+      # viewer. About 500 MB more; 0 leaves it out, and they show their drawing instead
+      args: { OFFICE_PREVIEWS: "${OFFICE_PREVIEWS:-1}" }
     image: tembo-server
     working_dir: /app
     # The schema has no migration files: the tables are made to match it, as in development
@@ -115,6 +120,8 @@ services:
     restart: "no"
 
   server:
+    # The same image as migrate: so `docker compose build server` builds it too
+    build: *server-build
     image: tembo-server
     environment:
       <<: *email-env
