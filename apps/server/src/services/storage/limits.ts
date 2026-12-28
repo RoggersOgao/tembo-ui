@@ -8,9 +8,11 @@
 // buckets) count against the bucket's owner, or `anonymous:{bucket}` while the engine does not know the owner, and
 // `anonymous:unknown` for buckets that do not exist.
 //
-// The engine does not hold this server's own requests (its own credential) to any limit, and does not count them in
-// a tenant's usage: uploads made in the dashboard are checked here instead (`LimitsService.assertRoom`), against the
-// same quota, with what this server counted in the person's buckets.
+// This server signs its requests with the engine's own credential, and says for whom with `x-tembo-tenant`
+// (services/storage/acting.ts): the engine holds them to that person's request rates and to the bucket owner's quota,
+// and counts them in the owner's usage. The engine is the authority; `LimitsService.assertRoom` only says early, and
+// in this server's words, what the engine would refuse anyway. Work of this server's own (backups, erasing an
+// account) is sent without the header: it is not limited, and still counted for the bucket's owner.
 
 import { db } from "@repo/database"
 import { ErrorCode } from "@intellisirn/api-utils"
@@ -182,7 +184,7 @@ export const LimitsService = {
     return { before: current, after: next }
   },
 
-  /** What this server counted in the person's buckets: what the dashboard writes is not in the engine's count. */
+  /** What this server counted in the person's buckets: before the engine knew a bucket's owner, its writes were not in the engine's count. */
   async inBuckets(userId: string) {
     const sum = await db.bucket.aggregate({
       where: { userId },
@@ -250,7 +252,11 @@ export const LimitsService = {
   /**
    * Throws when `bytes` more and `files` more would not fit in the person's storage quota. The engine's count, kept
    * for a few seconds, and what this server counted itself: the larger of the two. Lets the upload through when the
-   * engine cannot say (limits off, an old engine, not reachable): the engine still holds its own requests to the quota.
+   * engine cannot say (limits off, an old engine, not reachable).
+   *
+   * Only an early, friendly answer: the engine is the authority. Every request sent for a person carries
+   * `x-tembo-tenant`, so the engine reserves each write against the owner's quota before making it and refuses it
+   * with QuotaExceeded over it, which `engine.ts` turns into the same plain message.
    */
   async assertRoom(userId: string, bytes: number, files: number) {
     let usage: EngineUsage | null = null

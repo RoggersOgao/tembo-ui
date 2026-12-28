@@ -18,6 +18,7 @@ import {
   generalRateLimit,
   uploadRateLimit,
 } from "../../middlewares/rate-limit.middleware"
+import { system } from "../../services/storage/acting"
 import { CHUNK } from "../../services/storage/upload.service"
 import { route } from "../../utils/http-error"
 
@@ -282,29 +283,31 @@ router.post(
 )
 
 // ── The server as a whole ─────────────────────────────────────────────────────
+// Backups are this server's own work, kept in its own bucket: the engine is asked for them with its bare credential.
+// A restore writes into the person's bucket, so it is theirs, held to their quota
 router.get(
   "/backups",
   requireScope("bucket:read"),
   can("backups.view"),
-  route(BackupController.list)
+  route(system(BackupController.list))
 )
 router.post(
   "/backups",
   requireSession,
   can("backups.create"),
-  route(BackupController.create)
+  route(system(BackupController.create))
 )
 router.get(
   "/backups/:backupId",
   requireScope("bucket:read"),
   can("backups.view"),
-  route(BackupController.get)
+  route(system(BackupController.get))
 )
 router.get(
   "/backups/:backupId/files",
   requireScope("bucket:read"),
   can("backups.view"),
-  route(BackupController.files)
+  route(system(BackupController.files))
 )
 router.post(
   "/backups/:backupId/restore",
@@ -316,19 +319,19 @@ router.delete(
   "/backups/:backupId",
   requireSession,
   can("backups.delete"),
-  route(BackupController.remove)
+  route(system(BackupController.remove))
 )
 router.get(
   "/buckets/:bucketId/backup-schedule",
   requireScope("bucket:read"),
   can("backups.view"),
-  route(BackupController.schedule)
+  route(system(BackupController.schedule))
 )
 router.patch(
   "/buckets/:bucketId/backup-schedule",
   requireSession,
   can("backups.schedule"),
-  route(BackupController.setSchedule)
+  route(system(BackupController.setSchedule))
 )
 router.get(
   "/server/health",
@@ -386,6 +389,11 @@ router.get(
 )
 router.get("/limits", requireAdmin, route(LimitsController.list))
 router.get("/limits/people", requireAdmin, route(LimitsController.people))
+router.post(
+  "/limits/owners/sync",
+  requireAdmin,
+  route(LimitsController.syncOwners)
+)
 router.get("/limits/tenants/:tenant", requireAdmin, route(LimitsController.get))
 router.patch(
   "/limits/tenants/:tenant",

@@ -1,5 +1,6 @@
 import cors from "cors"
 import { BackupService } from "./services/storage/backup.service"
+import { OwnersService } from "./services/storage/owners"
 import express from "express"
 import helmet from "helmet"
 import http from "http"
@@ -327,6 +328,12 @@ async function startServer(): Promise<void> {
   await new Promise<void>((resolve) => {
     server.listen(PORT, () => {
       BackupService.startScheduler()
+      // The engine counts each bucket for its owner: buckets it has no owner for (made before) are told once
+      void OwnersService.sync().catch((error: unknown) =>
+        logger.warn("[owners] bucket owners could not be checked", {
+          error: error instanceof Error ? error.message : error,
+        })
+      )
       const env = process.env.NODE_ENV ?? "development"
       const status = emailTransporter.isInitialized() ? "ready" : "disabled"
 

@@ -10,6 +10,7 @@ import {
   type Settings,
   type Who,
 } from "../../services/storage/limits"
+import { OwnersService } from "../../services/storage/owners"
 import { param } from "../../utils/param"
 import { checkQuery } from "../../utils/validate"
 
@@ -199,5 +200,11 @@ export class LimitsController {
       if (!limitsOff(error)) throw error
       res.json(createSuccessResponse({ enabled: false }))
     }
+  }
+
+  /** Tells the engine whose every bucket is, now (it is also done once at start): see services/storage/owners.ts. */
+  static syncOwners = async (_req: Request, res: Response) => {
+    const summary = await OwnersService.sync({ force: true })
+    res.json(createSuccessResponse({ summary }))
   }
 }

@@ -12,6 +12,7 @@ import { db } from "@repo/database"
 import { logger } from "@intellisirn/logger"
 
 import { BACKUPS_BUCKET } from "../storage/bucket.service"
+import { asSystem } from "../storage/acting"
 import { engine, type VersionMarker } from "../storage/engine"
 
 export interface EraseResult {
@@ -38,7 +39,11 @@ async function emptyEverything(bucket: string): Promise<number> {
   return refused
 }
 
-export async function eraseAccount(userId: string): Promise<EraseResult> {
+/** Runs as this server's own work (services/storage/acting.ts): nothing of it is held to the person's limits. */
+export const eraseAccount = (userId: string): Promise<EraseResult> =>
+  asSystem(() => erase(userId))
+
+async function erase(userId: string): Promise<EraseResult> {
   const buckets = await db.bucket.findMany({
     where: { userId },
     select: { id: true, name: true },
