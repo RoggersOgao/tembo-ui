@@ -9,6 +9,7 @@ import {
   KeyRound,
   Layers,
   Link2,
+  ScrollText,
   Server,
   Snowflake,
   SlidersHorizontal,
@@ -52,6 +53,12 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "kms.update": { label: "Turned on or off KMS key", icon: KeyRound },
   "remote.create": { label: "Added server", icon: Server },
   "remote.delete": { label: "Removed server", icon: Server },
+  "audit.retention": {
+    label: "Changed how long the audit log keeps",
+    icon: ScrollText,
+  },
+  "audit.export": { label: "Exported the", icon: ScrollText },
+  "audit.bundle": { label: "Downloaded a bundle of the", icon: ScrollText },
 }
 
 export const actionOf = (action: string) =>

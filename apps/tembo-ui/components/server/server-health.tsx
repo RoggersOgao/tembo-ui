@@ -40,6 +40,7 @@ import { useServerHealth, useStartIntegrityCheck } from "@/hooks/use-buckets"
 import type { ServerHealth } from "@/lib/api/storage.api"
 import { WORKS } from "@/lib/docs/examples"
 import { formatBytes, formatDateTime, formatNumber, plural } from "@/lib/format"
+import { EngineStreams } from "./live-events"
 
 /** How many readings the live charts keep: 5 minutes, one every 5 seconds. */
 const KEEP = 60
@@ -911,6 +912,8 @@ export function ServerHealthPage() {
           </CardContent>
         </Card>
       </div>
+
+      {data?.admin && <EngineStreams />}
 
       <Card>
         <CardHeader>
