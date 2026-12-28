@@ -1,6 +1,6 @@
 {
   "name": "@intellisirn/tembo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Store files in Tembo from Node.js and the browser: uploads of any size, downloads that resume, links, versions and more",
   "keywords": [
     "tembo",
