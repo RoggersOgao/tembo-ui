@@ -35,6 +35,10 @@ export type Action =
   | "backup.create"
   | "backup.restore"
   | "backup.delete"
+  | "snapshot.create"
+  | "snapshot.delete"
+  | "snapshot.restore"
+  | "snapshot.schedule"
 
 export interface ActivityQuery {
   page: number

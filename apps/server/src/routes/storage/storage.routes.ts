@@ -4,6 +4,7 @@ import { BackupController } from "../../controllers/storage/backup.controller"
 import { BucketController } from "../../controllers/storage/bucket.controller"
 import { ObjectController } from "../../controllers/storage/object.controller"
 import { ServerController } from "../../controllers/storage/server.controller"
+import { SnapshotController } from "../../controllers/storage/snapshot.controller"
 import { UploadController } from "../../controllers/storage/upload.controller"
 import {
   authMiddleware,
@@ -277,6 +278,69 @@ router.post(
   requireScope("object:write"),
   can("files.upload"),
   route(ObjectController.createFolder)
+)
+
+// ── Snapshots ─────────────────────────────────────────────────────────────────
+// Who may read a bucket may look at its snapshots; who may change its settings may take, delete and restore them
+router.get(
+  "/buckets/:bucketId/snapshots",
+  requireScope("bucket:read"),
+  can("buckets.view"),
+  route(SnapshotController.overview)
+)
+router.post(
+  "/buckets/:bucketId/snapshots",
+  requireScope("bucket:write"),
+  can("buckets.update"),
+  route(SnapshotController.create)
+)
+router.get(
+  "/buckets/:bucketId/snapshots/restores",
+  requireScope("bucket:read"),
+  can("buckets.view"),
+  route(SnapshotController.restores)
+)
+router.delete(
+  "/buckets/:bucketId/snapshots/restores/:restoreId",
+  requireScope("bucket:write"),
+  can("buckets.update"),
+  route(SnapshotController.cancelRestore)
+)
+router.patch(
+  "/buckets/:bucketId/snapshots/schedule",
+  requireScope("bucket:write"),
+  can("buckets.update"),
+  route(SnapshotController.setSchedule)
+)
+router.delete(
+  "/buckets/:bucketId/snapshots/schedule",
+  requireScope("bucket:write"),
+  can("buckets.update"),
+  route(SnapshotController.removeSchedule)
+)
+router.get(
+  "/buckets/:bucketId/snapshots/:snapshotId/objects",
+  requireScope("object:read"),
+  can("files.view"),
+  route(SnapshotController.files)
+)
+router.get(
+  "/buckets/:bucketId/snapshots/:snapshotId/objects/content",
+  requireScope("object:read"),
+  can("files.view"),
+  route(SnapshotController.content)
+)
+router.post(
+  "/buckets/:bucketId/snapshots/:snapshotId/restore",
+  requireScope("bucket:write"),
+  can("buckets.update"),
+  route(SnapshotController.restore)
+)
+router.delete(
+  "/buckets/:bucketId/snapshots/:snapshotId",
+  requireScope("bucket:write"),
+  can("buckets.update"),
+  route(SnapshotController.remove)
 )
 
 // ── The server as a whole ─────────────────────────────────────────────────────
