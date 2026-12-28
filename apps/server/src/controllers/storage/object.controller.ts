@@ -78,6 +78,22 @@ export class ObjectController {
     )
   }
 
+  static media = async (req: Request, res: Response) => {
+    const { key, v } = await checkQuery<{ key: string; v?: string }>(req, {
+      key: "required|string|max:1024",
+      v: "string|max:200",
+    })
+    const media = await ObjectService.media(
+      req.user!.id,
+      param(req, "bucketId"),
+      key
+    )
+    // Asked by version (`v`, the file's ETag): what it is never changes, so the browser keeps it
+    if (v && media)
+      res.setHeader("Cache-Control", "private, max-age=31536000, immutable")
+    res.json(createSuccessResponse(media))
+  }
+
   static stream = async (req: Request, res: Response) => {
     const { key } = await checkQuery<{ key: string }>(req, {
       key: "required|string|max:1024",

@@ -34,6 +34,15 @@ export interface ZoomImage {
   expiresAt: string
 }
 /** A video's adaptive stream (HLS, from its own size down to 144p), made by the engine in the background. */
+/** What a picture, video or sound is, as the engine reads it: a video's length for its tile */
+export interface MediaInfo {
+  kind: "image" | "video" | "audio"
+  width: number | null
+  height: number | null
+  durationMs: number | null
+  hasAudio: boolean | null
+}
+
 export interface StreamStatus {
   state: "queued" | "encoding" | "ready" | "failed"
   /** 0 to 1, while encoding */
@@ -407,6 +416,12 @@ export const storageApi = {
       signal
     ),
   /** Null when the file cannot be streamed, or the engine does not make streams. */
+  /** By version (`etag`): the browser keeps the answer, as it never changes */
+  media: (id: string, key: string, etag: string, signal?: AbortSignal) =>
+    api.get<MediaInfo | null>(
+      `${bucket(id)}/objects/media${query({ key, v: etag })}`,
+      signal
+    ),
   stream: (id: string, key: string, signal?: AbortSignal) =>
     api.get<StreamStatus | null>(
       `${bucket(id)}/objects/stream${query({ key })}`,

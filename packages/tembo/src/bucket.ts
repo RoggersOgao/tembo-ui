@@ -338,6 +338,22 @@ export interface PictureZoom {
   expiresAt: string
 }
 
+/** What a picture, video or sound is, as `bucket.media()` tells it: what a list needs to show a video's length. */
+export interface MediaInfo {
+  kind: "image" | "video" | "audio"
+  /** As shown: after a phone's rotation or a photo's orientation */
+  width?: number
+  height?: number
+  /** How long a video or sound plays, in milliseconds */
+  durationMs?: number
+  fps?: number
+  /** Whether a video has sound */
+  hasAudio?: boolean
+  videoCodec?: string
+  audioCodec?: string
+  hasAlpha?: boolean
+}
+
 /** A video's adaptive stream, as `bucket.stream()` tells it. */
 export interface VideoStream {
   state: "queued" | "encoding" | "ready" | "failed"
@@ -1033,6 +1049,28 @@ export class Bucket {
       if (!answer.ok) throw await refusalOf(answer, key)
       const body = (await answer.json()) as { dzi: string; expiresAt: string }
       return { dzi: this.tembo.endpoint + body.dzi, expiresAt: body.expiresAt }
+    }, key)
+  }
+
+  /**
+   * What a picture, video or sound is: its kind, size as shown and, for a video or sound, how long it plays. Read once
+   * per version of the file and kept by the engine, so a list may ask for each video it shows. Null when the file is
+   * none of these, or the engine reads no media.
+   */
+  async media(key: string): Promise<MediaInfo | null> {
+    checkKey(key)
+    return this.run(async () => {
+      const url = await signedGet(
+        this.s3,
+        this.name,
+        key,
+        { "tembo-info": "" },
+        { expiresIn: 60 }
+      )
+      const answer = await fetch(url)
+      if ([400, 413, 415, 422, 501].includes(answer.status)) return null
+      if (!answer.ok) throw await refusalOf(answer, key)
+      return (await answer.json()) as MediaInfo
     }, key)
   }
 

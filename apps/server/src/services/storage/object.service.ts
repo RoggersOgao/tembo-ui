@@ -86,6 +86,11 @@ export class ObjectService {
     return engine.zoom(bucket.name, key)
   }
 
+  static async media(userId: string, bucketId: string, key: string) {
+    const bucket = await BucketService.own(userId, bucketId)
+    return engine.media(bucket.name, key)
+  }
+
   static async stream(userId: string, bucketId: string, key: string) {
     const bucket = await BucketService.own(userId, bucketId)
     return engine.stream(bucket.name, key)

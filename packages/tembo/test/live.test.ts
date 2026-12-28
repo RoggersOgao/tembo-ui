@@ -478,6 +478,12 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     const dzi = await fetch(zoom!.dzi)
     expect(dzi.status).toBe(200)
     expect(await dzi.text()).toContain("<Image")
+    // What it is: a picture, 1 by 1
+    expect(await bucket.media(key)).toMatchObject({
+      kind: "image",
+      width: 1,
+      height: 1,
+    })
     await bucket.delete(key)
   })
 
@@ -499,6 +505,13 @@ describe.skipIf(!process.env.TEMBO_ENDPOINT)("with a running Tembo", () => {
     ])
     if (made.status !== 0) return // no ffmpeg here to make a video
     await bucket.upload("videos/clip.mp4", clip, { contentType: "video/mp4" })
+    // How long it plays, at once: no need to wait for the stream
+    const media = await bucket.media("videos/clip.mp4")
+    if (media) {
+      expect(media).toMatchObject({ kind: "video", width: 320, height: 180 })
+      expect(media.durationMs).toBeGreaterThan(1800)
+      expect(media.durationMs).toBeLessThan(2300)
+    }
     let stream = await bucket.stream("videos/clip.mp4")
     if (stream === null) return // this engine makes no streams
     for (

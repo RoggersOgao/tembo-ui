@@ -54,6 +54,23 @@ export const useStream = (bucketId: string, key: string, enabled: boolean) =>
  * A picture's Deep Zoom address, for this version of it (by ETag), asked again ten minutes before it expires so a
  * viewer left open keeps loading tiles.
  */
+/** What a video is (its length, for its tile), once per version: it never changes, so it is never asked again. */
+export const useMedia = (
+  bucketId: string,
+  key: string,
+  etag: string,
+  enabled: boolean
+) =>
+  useQuery({
+    queryKey: objectKeys.media(bucketId, key, etag),
+    queryFn: ({ signal }) => storageApi.media(bucketId, key, etag, signal),
+    enabled,
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  })
+
 export const useZoom = (
   bucketId: string,
   key: string,
@@ -69,7 +86,10 @@ export const useZoom = (
     refetchInterval: (query) => {
       const zoom = query.state.data
       return zoom
-        ? Math.max(60_000, Date.parse(zoom.expiresAt) - Date.now() - 10 * 60_000)
+        ? Math.max(
+            60_000,
+            Date.parse(zoom.expiresAt) - Date.now() - 10 * 60_000
+          )
         : false
     },
   })

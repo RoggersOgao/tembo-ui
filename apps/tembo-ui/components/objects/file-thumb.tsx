@@ -9,6 +9,7 @@ import { createElement, useState } from "react"
 import { cn } from "@workspace/ui/lib/utils"
 import { storageApi } from "@/lib/api/storage.api"
 import { hasThumbnail, iconFor } from "./file-kind"
+import { VideoTileExtras } from "./video-tile"
 
 type Shape = "image" | "video" | "page"
 
@@ -142,6 +143,9 @@ export function FileThumb({
   const shape = shapeOf(objectKey)
   const tryPicture = hasThumbnail(objectKey) && failed !== src
   const ready = tryPicture && loaded === src
+  // A tile's video plays while the pointer rests on it; a row of a list only shows its picture
+  const [hovering, setHovering] = useState(false)
+  const extras = shape === "video" && !small
 
   // The picture at its own proportions, as large as the space allows
   const fit =
@@ -178,6 +182,8 @@ export function FileThumb({
           "--fold": small ? "5px" : "clamp(8px, 12cqw, 18px)",
         } as React.CSSProperties
       }
+      onPointerEnter={extras ? () => setHovering(true) : undefined}
+      onPointerLeave={extras ? () => setHovering(false) : undefined}
     >
       {!ready && <PaperIcon name={objectKey} small={small} />}
       {tryPicture && (
@@ -208,6 +214,14 @@ export function FileThumb({
             >
               <span className="relative block size-full overflow-hidden">
                 {picture}
+                {extras && ready && (
+                  <VideoTileExtras
+                    bucketId={bucketId}
+                    objectKey={objectKey}
+                    etag={etag}
+                    hovering={hovering}
+                  />
+                )}
               </span>
               <span
                 aria-hidden="true"

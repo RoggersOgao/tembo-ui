@@ -148,6 +148,15 @@ const forTenant = <C extends GetObjectCommand>(command: C): C => {
 }
 
 /** A video's adaptive stream, as the engine tells it (`?tembo-stream`), with addresses a browser can open. */
+/** What `engine.media` says of a file */
+export interface MediaInfo {
+  kind: "image" | "video" | "audio"
+  width: number | null
+  height: number | null
+  durationMs: number | null
+  hasAudio: boolean | null
+}
+
 export interface StreamStatus {
   state: "queued" | "encoding" | "ready" | "failed"
   /** 0 to 1, while encoding */
@@ -1483,6 +1492,36 @@ export const engine = {
     return {
       dzi: ENV.TEMBO_S3_PUBLIC_ENDPOINT.replace(/\/+$/, "") + body.dzi,
       expiresAt: body.expiresAt,
+    }
+  },
+
+  /**
+   * What a picture, video or sound is (kind, size, and how long a video plays), as the engine reads it once per
+   * version and keeps. Null when the file is none of these, or the engine can't say (no renderer, or an engine from
+   * before `?tembo-info`, which ignores the query and answers with the file itself).
+   */
+  async media(bucket: string, key: string): Promise<MediaInfo | null> {
+    const answer = await temboGet(bucket, key, { "tembo-info": "" })
+    if (answer.status === 404) throw notFound("File")
+    const json = (answer.headers.get("content-type") ?? "").startsWith(
+      "application/json"
+    )
+    if (!answer.ok || !json) {
+      await answer.body?.cancel().catch(() => {})
+      // 400 SSE-C, 413/415/422 not media or too large, 501 no renderer: nothing to say. Busy or broken: an error
+      if (answer.ok || [400, 413, 415, 422, 501].includes(answer.status))
+        return null
+      throw new Error(
+        `The engine could not say what the file is (${answer.status})`
+      )
+    }
+    const info = (await answer.json()) as MediaInfo
+    return {
+      kind: info.kind,
+      width: info.width ?? null,
+      height: info.height ?? null,
+      durationMs: info.durationMs ?? null,
+      hasAudio: info.hasAudio ?? null,
     }
   },
 

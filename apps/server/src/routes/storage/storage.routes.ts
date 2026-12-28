@@ -243,6 +243,12 @@ router.get(
   route(ObjectController.zoom)
 )
 router.get(
+  "/buckets/:bucketId/objects/media",
+  requireScope("object:read"),
+  can("files.view"),
+  route(ObjectController.media)
+)
+router.get(
   "/buckets/:bucketId/objects/stream",
   requireScope("object:read"),
   can("files.view"),
