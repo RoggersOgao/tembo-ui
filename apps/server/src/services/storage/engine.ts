@@ -100,6 +100,18 @@ const queries = new WeakMap<object, Record<string, string>>()
 /** Said once: an engine that makes no pictures is a fact about its image, not about each file */
 let warnedNoRenderer = false
 
+/** When each kind of refusal of a thumbnail was last logged: once every ten minutes each, not once per file */
+const refusalsLogged = new Map<number, number>()
+function noteRefusal(status: number, reason: string) {
+  const now = Date.now()
+  if (now - (refusalsLogged.get(status) ?? 0) < 600_000) return
+  refusalsLogged.set(status, now)
+  logger.warn(
+    "The engine did not make a thumbnail; this server makes it instead",
+    { status, reason }
+  )
+}
+
 /**
  * Adds query names to a command before it is signed, so the signature covers them. Called again on the same command
  * (a stream request made for a person), it adds to the same names: one middleware per command, as the SDK requires.
@@ -1528,12 +1540,18 @@ export const engine = {
     )
     if (answer.status === 501) return "unavailable"
     if (answer.status === 404) throw notFound("File")
-    // 400, 413, 415, 422: this file (encrypted with its own key, too large, not a picture, broken) has none
-    if ([400, 413, 415, 422].includes(answer.status)) return null
-    if (!answer.ok || !answer.body)
-      throw new Error(
-        `The engine could not make a thumbnail (${answer.status})`
-      )
+    // 400: encrypted with the client's own key, which this server does not have either: it has none
+    if (answer.status === 400) {
+      await answer.body?.cancel()
+      return null
+    }
+    // 413, 415, 422 (too large, a kind it does not draw, could not be decoded) and the engine's own failures: this
+    // server's tools may still read it, so they try, and the engine's reason is logged for whoever looks after it
+    if (!answer.ok || !answer.body) {
+      const reason = (await answer.text().catch(() => "")).slice(0, 300)
+      noteRefusal(answer.status, reason)
+      return "unavailable"
+    }
     // An engine without its renderer (an image built before it carried one, or never rebuilt) does not know the
     // query and sends the file itself: a whole video, or the full picture, under the file's own ETag (a thumbnail has
     // its own). That is no thumbnail, so this server makes it instead
