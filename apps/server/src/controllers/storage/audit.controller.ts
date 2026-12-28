@@ -77,17 +77,34 @@ function fileName(kind: string, filter: AuditFilter) {
   return `tembo-audit-${kind}${tenant}-${stamp(from)}-${stamp(to)}.jsonl`
 }
 
+/** Downloads of the log are themselves written in the activity log, with what was asked. */
+const recordDownload = (
+  req: Request,
+  action: "audit.export" | "audit.bundle",
+  filter: AuditFilter
+) =>
+  ActivityService.record(
+    req,
+    action,
+    { type: "server", id: "audit", name: "audit log" },
+    Object.fromEntries(
+      Object.entries(filter).filter(([, v]) => v !== undefined)
+    ) as Record<string, string | number>
+  )
+
 /** Sends what the engine streams as a download, a piece at a time: nothing here holds the whole file. */
 async function sendFile(
-  req: Request,
   res: Response,
   name: string,
-  open: (signal: AbortSignal) => Promise<globalThis.Response>
+  open: (signal: AbortSignal) => Promise<globalThis.Response>,
+  /** Once the engine has said yes: a refused download is not one that happened */
+  opened: () => Promise<void>
 ) {
   const gone = new AbortController()
   // The person cancelled the download: the engine stops reading
   res.on("close", () => gone.abort())
   const upstream = await open(gone.signal)
+  await opened()
   res.status(200).set({
     "Content-Type": "application/x-ndjson; charset=utf-8",
     "Content-Disposition": `attachment; filename="${name}"`,
@@ -150,32 +167,22 @@ export class AuditController {
 
   static export = async (req: Request, res: Response) => {
     const filter = filterOf(req)
-    await ActivityService.record(
-      req,
-      "audit.export",
-      { type: "server", id: "audit", name: "audit log" },
-      Object.fromEntries(
-        Object.entries(filter).filter(([, v]) => v !== undefined)
-      ) as Record<string, string | number>
-    )
-    await sendFile(req, res, fileName("records", filter), (signal) =>
-      audit.export(filter, signal)
+    await sendFile(
+      res,
+      fileName("records", filter),
+      (signal) => audit.export(filter, signal),
+      () => recordDownload(req, "audit.export", filter)
     )
   }
 
   static bundle = async (req: Request, res: Response) => {
     const { from, to, tenant } = filterOf(req)
     const filter = { from, to, tenant }
-    await ActivityService.record(
-      req,
-      "audit.bundle",
-      { type: "server", id: "audit", name: "audit log" },
-      Object.fromEntries(
-        Object.entries(filter).filter(([, v]) => v !== undefined)
-      ) as Record<string, string | number>
-    )
-    await sendFile(req, res, fileName("bundle", filter), (signal) =>
-      audit.bundle(filter, signal)
+    await sendFile(
+      res,
+      fileName("bundle", filter),
+      (signal) => audit.bundle(filter, signal),
+      () => recordDownload(req, "audit.bundle", filter)
     )
   }
 
