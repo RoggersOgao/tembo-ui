@@ -3,6 +3,7 @@ import {
   ArchiveRestore,
   Boxes,
   CodeXml,
+  Gauge,
   KeyRound,
   LayoutDashboard,
   Network,
@@ -70,6 +71,12 @@ export const NAV = [
     href: "/server",
     label: "Server",
     icon: Server,
+    permission: "server.manage",
+  },
+  {
+    href: "/limits",
+    label: "Limits",
+    icon: Gauge,
     permission: "server.manage",
   },
   {

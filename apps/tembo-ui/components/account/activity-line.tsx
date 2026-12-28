@@ -8,6 +8,7 @@ import {
   Download,
   FolderInput,
   FolderPlus,
+  Gauge,
   History,
   KeyRound,
   Layers,
@@ -75,6 +76,8 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   },
   "audit.export": { label: "Exported the", icon: ScrollText },
   "audit.bundle": { label: "Downloaded a bundle of the", icon: ScrollText },
+  "limits.update": { label: "Changed the limits of", icon: Gauge },
+  "limits.reset": { label: "Reset to the defaults the limits of", icon: Gauge },
 }
 
 export const actionOf = (action: string) =>

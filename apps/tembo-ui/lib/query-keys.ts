@@ -67,3 +67,10 @@ export const auditKeys = {
   live: ["server-live"] as const,
   metrics: ["server-metrics"] as const,
 }
+export const limitKeys = {
+  all: ["limits"] as const,
+  list: (params: object) => [...limitKeys.all, "list", params] as const,
+  tenant: (tenant: string) => [...limitKeys.all, "tenant", tenant] as const,
+  people: (search: string) => [...limitKeys.all, "people", search] as const,
+  mine: ["limits", "mine"] as const,
+}

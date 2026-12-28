@@ -56,6 +56,7 @@ import { ErrorCode } from "@intellisirn/api-utils"
 import { logger } from "@intellisirn/logger"
 
 import { ENV } from "../../config/config"
+import { actingFor, TENANT_HEADER } from "./acting"
 
 /**
  * GET of a file with Tembo's own query names (`tembo-stream`, `tembo-thumbnail`), signed: they are added before
@@ -68,7 +69,36 @@ async function temboGet(
   headers: Record<string, string> = {},
   timeoutMs = 15000
 ) {
-  const command = new GetObjectCommand({ Bucket: bucket, Key: key })
+  const command = withQuery(
+    new GetObjectCommand({ Bucket: bucket, Key: key }),
+    query
+  )
+  const url = await getSignedUrl(presignS3, forTenant(command), {
+    expiresIn: 60,
+  })
+  const answer = await fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(timeoutMs),
+  })
+  // The person's request rate, used up for now
+  if (
+    answer.status === 503 &&
+    (
+      await answer
+        .clone()
+        .text()
+        .catch(() => "")
+    ).includes("SlowDown")
+  )
+    throw tooMany(answer.headers.get("retry-after"))
+  return answer
+}
+
+/** Adds query names to a command before it is signed, so the signature covers them. */
+function withQuery<C extends GetObjectCommand>(
+  command: C,
+  query: Record<string, string>
+): C {
   command.middlewareStack.add(
     (next) => (args) => {
       const request = args.request as { query?: Record<string, string> }
@@ -77,8 +107,16 @@ async function temboGet(
     },
     { step: "build", name: "temboQuery" }
   )
-  const url = await getSignedUrl(s3, command, { expiresIn: 60 })
-  return fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) })
+  return command
+}
+
+/**
+ * A link signed for the person asked for now carries their id in its address (`?x-tembo-tenant=`), where the
+ * signature covers it: whoever opens it is held to their limits, as the requests this server sends are.
+ */
+const forTenant = <C extends GetObjectCommand>(command: C): C => {
+  const tenant = actingFor()
+  return tenant ? withQuery(command, { [TENANT_HEADER]: tenant }) : command
 }
 
 /** A video's adaptive stream, as the engine tells it (`?tembo-stream`), with addresses a browser can open. */
@@ -111,9 +149,27 @@ const clientFor = (endpoint: string) =>
     // The SDK's newer checksums wrap the body in a format the engine does not read
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
+    // One retry, after the SDK's backoff: a person held back by their request rate (503 SlowDown) hears so at
+    // once, instead of after attempts that only use more of the same rate
+    maxAttempts: 2,
   })
 
 const s3 = clientFor(ENV.TEMBO_S3_ENDPOINT)
+// Every request sent for a person says whom it is for (services/storage/acting.ts). Added before signing, so the
+// signature covers it; requests of the system carry nothing and are not limited
+s3.middlewareStack.add(
+  (next) => (args) => {
+    const tenant = actingFor()
+    if (tenant) {
+      const request = args.request as { headers?: Record<string, string> }
+      request.headers = { ...request.headers, [TENANT_HEADER]: tenant }
+    }
+    return next(args)
+  },
+  { step: "build", name: "temboTenant" }
+)
+/** Signs links for this server's own use: the person goes in the address (`forTenant`), not in a header. */
+const presignS3 = clientFor(ENV.TEMBO_S3_ENDPOINT)
 /** Signs links people open themselves: a signature covers the host name, so it has to be the public one. */
 const publicS3 = clientFor(ENV.TEMBO_S3_PUBLIC_ENDPOINT)
 
@@ -125,11 +181,49 @@ const statusOf = (error: unknown) =>
   (error as { $metadata?: { httpStatusCode?: number } })?.$metadata
     ?.httpStatusCode
 
+/** The engine's `QuotaExceeded` (403) and `SlowDown` (503, with Retry-After), as answers a person can act on. */
+function limitRefusal(error: unknown): HttpError | null {
+  const code = codeOf(error)
+  if (code === "QuotaExceeded") {
+    const message = (error as Error).message || ""
+    return new HttpError(
+      ErrorCode.FORBIDDEN,
+      // The engine's own words: "This bucket has reached its size limit.", "This account has reached its limit of files."
+      message.includes("bucket")
+        ? message
+        : message.includes("files")
+          ? "Your limit of files is reached. Delete some files to make room."
+          : "Your storage quota is full. Delete some files to make room."
+    )
+  }
+  if (code === "SlowDown") {
+    const headers = (
+      error as { $response?: { headers?: Record<string, string> } }
+    )?.$response?.headers
+    return tooMany(headers?.["retry-after"] ?? null)
+  }
+  return null
+}
+
+/** The engine's `SlowDown`: the person's request rate is used up for now. */
+function tooMany(retryAfter: string | null): HttpError {
+  const seconds = Number(retryAfter)
+  return new HttpError(
+    ErrorCode.TOO_MANY_REQUESTS,
+    Number.isFinite(seconds) && seconds > 1
+      ? `Too many requests, try again in ${Math.ceil(seconds)} seconds.`
+      : "Too many requests, try again in a moment."
+  )
+}
+
 /** Runs an engine call, and turns "cannot be reached" into an answer instead of a crash. */
 async function call<T>(what: string, run: () => Promise<T>): Promise<T> {
   try {
     return await run()
   } catch (error) {
+    // A storage quota or a request rate the engine holds this account to: said plainly, whatever was asked
+    const limited = limitRefusal(error)
+    if (limited) throw limited
     if (statusOf(error)) throw error // the engine answered: the caller knows what its "no" means
     logger.error(
       `[engine] ${what} failed: the storage engine could not be reached`,
@@ -466,7 +560,13 @@ export interface RemoteServer {
 export async function control<T>(
   what: string,
   path: string,
-  init: { method?: string; body?: unknown; timeoutMs?: number } = {}
+  init: {
+    method?: string
+    body?: unknown
+    timeoutMs?: number
+    /** For whom it is asked (`x-tembo-tenant`), where the engine holds it to their quota: transactions */
+    tenant?: string | null
+  } = {}
 ): Promise<T> {
   if (!ENV.TEMBO_CONTROL_TOKEN)
     throw new HttpError(
@@ -482,6 +582,7 @@ export async function control<T>(
         headers: {
           "x-tembo-control-token": ENV.TEMBO_CONTROL_TOKEN,
           ...(init.body ? { "content-type": "application/json" } : {}),
+          ...(init.tenant ? { [TENANT_HEADER]: init.tenant } : {}),
         },
         body: init.body ? JSON.stringify(init.body) : undefined,
         signal: AbortSignal.timeout(init.timeoutMs ?? 15_000),
@@ -497,9 +598,18 @@ export async function control<T>(
       "The storage engine is not responding. Please try again in a moment."
     )
   }
-  const answer = (await res.json().catch(() => ({}))) as T & { error?: string }
+  const answer = (await res.json().catch(() => ({}))) as T & {
+    error?: string
+    code?: string
+  }
   if (!res.ok) {
     const message = answer.error ?? `The storage engine said ${res.status}`
+    // A transaction made for a person, over their quota: said as every other refusal of the quota
+    const limited =
+      answer.code === "QuotaExceeded"
+        ? limitRefusal(Object.assign(new Error(message), { name: answer.code }))
+        : null
+    if (limited) throw limited
     if (res.status === 404) throw new HttpError(ErrorCode.NOT_FOUND, message)
     if (res.status === 409 || res.status === 412)
       throw new HttpError(ErrorCode.CONFLICT, message)
@@ -533,6 +643,8 @@ export const engine = {
     control<{ id: string }>("make several changes at once", "transactions", {
       method: "POST",
       body: { bucket, operations },
+      // Held to the quota of the bucket's owner when made for a person
+      tenant: actingFor(),
       // Copies are names given to the same bytes, so even 1,000 are quick; this is for a busy disk
       timeoutMs: 120_000,
     }),
@@ -1315,9 +1427,11 @@ export const engine = {
 
   /** A link for this server's own tools (the thumbnailer), to the engine's internal address. */
   internalLink: (bucket: string, key: string, expiresIn: number) =>
-    getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), {
-      expiresIn,
-    }),
+    getSignedUrl(
+      presignS3,
+      forTenant(new GetObjectCommand({ Bucket: bucket, Key: key })),
+      { expiresIn }
+    ),
 
   /**
    * The adaptive stream of a video: asking for it queues one that was never made. Null when the file cannot be
@@ -1411,9 +1525,11 @@ export const engine = {
 
   /** A link that opens one file without signing in, until it expires. */
   link: (bucket: string, key: string, expiresIn: number) =>
-    getSignedUrl(publicS3, new GetObjectCommand({ Bucket: bucket, Key: key }), {
-      expiresIn,
-    }),
+    getSignedUrl(
+      publicS3,
+      forTenant(new GetObjectCommand({ Bucket: bucket, Key: key })),
+      { expiresIn }
+    ),
 
   async put(
     bucket: string,

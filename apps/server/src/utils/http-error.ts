@@ -10,6 +10,7 @@ import {
   getStatusCodeFromResponse,
 } from "@intellisirn/api-utils"
 import { logger } from "@intellisirn/logger"
+import { forPerson } from "../services/storage/acting"
 import { ValidationFailed } from "./validate"
 
 export class HttpError extends Error {
@@ -40,11 +41,14 @@ export function sendError(res: Response, error: HttpError): void {
   res.status(getStatusCodeFromResponse(body)).json(body)
 }
 
-/** Wraps a controller, so no handler needs its own try/catch. */
+/**
+ * Wraps a controller, so no handler needs its own try/catch. It runs for the person signed in: what it asks of the
+ * storage engine is held to their limits (services/storage/acting.ts).
+ */
 export const route =
   (handler: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res) => {
-    handler(req, res).catch((error: unknown) => {
+    forPerson(req.user?.id, () => handler(req, res)).catch((error: unknown) => {
       if (error instanceof HttpError && !res.headersSent)
         return sendError(res, error)
       if (error instanceof ValidationFailed && !res.headersSent)

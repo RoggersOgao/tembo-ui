@@ -16,6 +16,7 @@ import {
 } from "../../utils/http-error"
 import { BucketService } from "./bucket.service"
 import { engine } from "./engine"
+import { LimitsService } from "./limits"
 import { ObjectService } from "./object.service"
 
 const MAX_PARTS = 10_000 // S3's limit, and the engine's
@@ -66,6 +67,7 @@ export class UploadService {
       )
     const bucket = await BucketService.own(userId, bucketId)
     BucketService.assertRoom(bucket, input.size)
+    await LimitsService.assertRoom(bucket.userId, input.size, 1)
 
     // The same file into the same place, started before and not finished: carry on with it, from the pieces it has
     const open = await db.upload.findFirst({
@@ -168,6 +170,7 @@ export class UploadService {
       throw badRequest(`Files over ${CHUNK} bytes go up in pieces`)
     const bucket = await BucketService.own(userId, bucketId)
     BucketService.assertRoom(bucket, body.length)
+    await LimitsService.assertRoom(bucket.userId, body.length, 1)
     const contentType = input.contentType || "application/octet-stream"
     const etag = await BucketService.inEngine(bucket, () =>
       engine.put(bucket.name, key, body, contentType)
@@ -186,10 +189,9 @@ export class UploadService {
     files: { key: string; contentType?: string; body: Buffer }[]
   ) {
     const bucket = await BucketService.own(userId, bucketId)
-    BucketService.assertRoom(
-      bucket,
-      files.reduce((sum, f) => sum + f.body.length, 0)
-    )
+    const bytes = files.reduce((sum, f) => sum + f.body.length, 0)
+    BucketService.assertRoom(bucket, bytes)
+    await LimitsService.assertRoom(bucket.userId, bytes, files.length)
     const stored: { key: string; etag: string }[] = []
     const failed: { key: string; message: string }[] = []
     const queue = [...files]
@@ -238,6 +240,7 @@ export class UploadService {
 
     const bucket = await BucketService.own(userId, upload.bucketId)
     BucketService.assertRoom(bucket, Number(upload.size)) // others may have filled it meanwhile
+    await LimitsService.assertRoom(bucket.userId, Number(upload.size), 1)
 
     if (upload.total_chunks === 0) {
       await engine.abortUpload(bucket.name, upload.key, upload.upload_id)
