@@ -636,6 +636,12 @@ export const engine = {
           "This bucket still has files or older versions in it. Empty it first."
         )
       }
+      if (codeOf(error) === "BucketHasSnapshots") {
+        throw new HttpError(
+          ErrorCode.CONFLICT,
+          "This bucket has snapshots or a snapshot schedule. Delete them in its Snapshots tab first."
+        )
+      }
       if (codeOf(error) !== "NoSuchBucket") throw error // already gone is what we wanted
     }
   },

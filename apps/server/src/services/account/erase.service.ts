@@ -13,6 +13,7 @@ import { logger } from "@intellisirn/logger"
 
 import { BACKUPS_BUCKET } from "../storage/bucket.service"
 import { engine, type VersionMarker } from "../storage/engine"
+import { SnapshotService } from "../storage/snapshots"
 
 export interface EraseResult {
   buckets: number
@@ -45,6 +46,8 @@ export async function eraseAccount(userId: string): Promise<EraseResult> {
   })
   const lockedBuckets: string[] = []
   for (const bucket of buckets) {
+    // Snapshots keep old files of their own, and the engine will not delete a bucket that has any
+    await SnapshotService.dropAll(bucket.name)
     if ((await emptyEverything(bucket.name)) > 0) {
       lockedBuckets.push(bucket.name)
       continue

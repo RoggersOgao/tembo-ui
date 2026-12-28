@@ -440,6 +440,41 @@ export class SnapshotService {
     return { bucket }
   }
 
+  /**
+   * Every snapshot of an engine bucket, and its schedule, deleted: for erasing an account, whose buckets must go
+   * with all they kept. The engine frees what only the snapshots held in the background.
+   */
+  static async dropAll(bucketName: string): Promise<void> {
+    const missing = (error: unknown) =>
+      error instanceof HttpError && error.code === ErrorCode.NOT_FOUND
+    const listing = await control<EngineListing>(
+      "list snapshots",
+      path(bucketName)
+    ).catch((error) => {
+      if (missing(error)) return null
+      throw error
+    })
+    if (!listing) return
+    if (listing.schedule)
+      await control<unknown>(
+        "turn off the snapshot schedule",
+        path(bucketName, "schedule"),
+        { method: "DELETE" }
+      ).catch((error) => {
+        if (!missing(error)) throw error
+      })
+    for (const snapshot of listing.snapshots)
+      await control<unknown>(
+        "delete a snapshot",
+        path(bucketName, snapshot.id),
+        {
+          method: "DELETE",
+        }
+      ).catch((error) => {
+        if (!missing(error)) throw error
+      })
+  }
+
   private static viewRestore(
     r: EngineRestore,
     ids: Map<string, string>
