@@ -79,6 +79,20 @@ services:
       TEMBO_S3_CORS_ORIGINS: ${TEMBO_S3_CORS_ORIGINS:-}
       # Buckets served as web sites at <bucket>.<this domain>. Needs wildcard DNS and a wildcard certificate.
       TEMBO_S3_WEBSITE_DOMAIN: ${TEMBO_S3_WEBSITE_DOMAIN:-}
+      # Defaults for everyone without limits of their own (the Limits page sets those). Empty: the engine's default.
+      # Storage in bytes and files (empty: no quota); requests per second; the engine's own defaults are on the page.
+      TEMBO_LIMIT_STORAGE_BYTES: ${TEMBO_LIMIT_STORAGE_BYTES:-}
+      TEMBO_LIMIT_OBJECTS: ${TEMBO_LIMIT_OBJECTS:-}
+      TEMBO_LIMIT_READ_PER_SEC: ${TEMBO_LIMIT_READ_PER_SEC:-}
+      TEMBO_LIMIT_WRITE_PER_SEC: ${TEMBO_LIMIT_WRITE_PER_SEC:-}
+      TEMBO_LIMIT_LIST_PER_SEC: ${TEMBO_LIMIT_LIST_PER_SEC:-}
+      TEMBO_LIMIT_UPLOAD_BYTES_PER_SEC: ${TEMBO_LIMIT_UPLOAD_BYTES_PER_SEC:-}
+      TEMBO_LIMIT_DOWNLOAD_BYTES_PER_SEC: ${TEMBO_LIMIT_DOWNLOAD_BYTES_PER_SEC:-}
+      # The audit log: on unless 0; kept this many days (empty: 90). Its signing key is made in the objects volume.
+      TEMBO_AUDIT: ${TEMBO_AUDIT:-}
+      TEMBO_AUDIT_RETENTION_DAYS: ${TEMBO_AUDIT_RETENTION_DAYS:-}
+      # Snapshots each bucket may keep (empty: 64)
+      TEMBO_SNAPSHOT_MAX_PER_BUCKET: ${TEMBO_SNAPSHOT_MAX_PER_BUCKET:-}
       RUST_LOG: ${RUST_LOG:-info}
     volumes: ["objects:/data"]
     ports: ["127.0.0.1:${S3_PORT:-9100}:9000"]
