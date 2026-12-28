@@ -276,9 +276,14 @@ export interface ServerHealth {
   process: {
     rssBytes: number | null
     peakRssBytes: number | null
+    /** The engine process's own threads, not the machine's. */
     threads: number | null
     openFiles: number | null
     pid: number
+    /** CPUs the engine may use. Older engines leave it out. */
+    cpus?: number | null
+    /** The machine's memory. Older engines leave it out. */
+    machineMemoryBytes?: number | null
   } | null
 }
 
@@ -397,7 +402,10 @@ export const storageApi = {
   ) => api.get<ObjectPage>(`${bucket(id)}/objects${query(params)}`, signal),
   /** Null when the engine makes no pictures, or the file cannot be one. */
   zoom: (id: string, key: string, signal?: AbortSignal) =>
-    api.get<ZoomImage | null>(`${bucket(id)}/objects/zoom${query({ key })}`, signal),
+    api.get<ZoomImage | null>(
+      `${bucket(id)}/objects/zoom${query({ key })}`,
+      signal
+    ),
   /** Null when the file cannot be streamed, or the engine does not make streams. */
   stream: (id: string, key: string, signal?: AbortSignal) =>
     api.get<StreamStatus | null>(

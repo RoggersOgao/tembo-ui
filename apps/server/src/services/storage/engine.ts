@@ -414,9 +414,14 @@ export interface ServerHealth {
   process: {
     rssBytes: number | null
     peakRssBytes: number | null
+    /** The engine process's own threads, not the machine's. */
     threads: number | null
     openFiles: number | null
     pid: number
+    /** CPUs the process may use. Older engines leave it out. */
+    cpus?: number | null
+    /** The machine's memory. Older engines leave it out. */
+    machineMemoryBytes?: number | null
   } | null
 }
 
@@ -441,7 +446,7 @@ export interface RemoteServer {
 }
 
 /** Asks the engine about itself, under /_tembo/, with the control token. */
-async function control<T>(
+export async function control<T>(
   what: string,
   path: string,
   init: { method?: string; body?: unknown; timeoutMs?: number } = {}
@@ -481,6 +486,9 @@ async function control<T>(
     if (res.status === 404) throw new HttpError(ErrorCode.NOT_FOUND, message)
     if (res.status === 409 || res.status === 412)
       throw new HttpError(ErrorCode.CONFLICT, message)
+    // The engine cannot do it now (in a cluster: too few nodes answer), and says why
+    if (res.status === 503)
+      throw new HttpError(ErrorCode.SERVICE_UNAVAILABLE, message)
     if (res.status < 500) throw new HttpError(ErrorCode.BAD_REQUEST, message)
     throw new Error(`${what}: ${message}`)
   }

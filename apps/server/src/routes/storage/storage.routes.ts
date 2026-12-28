@@ -2,11 +2,13 @@ import express, { Router } from "express"
 
 import { BackupController } from "../../controllers/storage/backup.controller"
 import { BucketController } from "../../controllers/storage/bucket.controller"
+import { ClusterController } from "../../controllers/storage/cluster.controller"
 import { ObjectController } from "../../controllers/storage/object.controller"
 import { ServerController } from "../../controllers/storage/server.controller"
 import { UploadController } from "../../controllers/storage/upload.controller"
 import {
   authMiddleware,
+  requireAdmin,
   requirePermission as can,
   requireScope,
   requireSession,
@@ -337,6 +339,26 @@ router.post(
   "/server/integrity",
   requireSession,
   route(ServerController.startIntegrityCheck)
+)
+// The engine's cluster: only for the people who run the server
+router.get("/cluster", requireAdmin, route(ClusterController.report))
+router.get("/cluster/placement", requireAdmin, route(ClusterController.locate))
+router.post("/cluster/repair", requireAdmin, route(ClusterController.repair))
+router.post(
+  "/cluster/members/:memberId",
+  requireAdmin,
+  route(ClusterController.setMemberState)
+)
+router.get("/cluster/erasure", requireAdmin, route(ClusterController.erasure))
+router.post(
+  "/cluster/erasure/buckets/:bucket",
+  requireAdmin,
+  route(ClusterController.setBucketPolicy)
+)
+router.delete(
+  "/cluster/erasure/buckets/:bucket",
+  requireAdmin,
+  route(ClusterController.clearBucketPolicy)
 )
 router.get(
   "/kms-keys",

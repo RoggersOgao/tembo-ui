@@ -44,3 +44,10 @@ export const serverKeys = {
   remotes: ["servers"] as const,
   health: ["server-health"] as const,
 }
+export const clusterKeys = {
+  all: ["cluster"] as const,
+  report: ["cluster", "report"] as const,
+  erasure: ["cluster", "erasure"] as const,
+  locate: (bucket: string, key: string) =>
+    ["cluster", "locate", bucket, key] as const,
+}

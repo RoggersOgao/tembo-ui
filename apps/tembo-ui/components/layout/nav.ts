@@ -5,6 +5,7 @@ import {
   CodeXml,
   KeyRound,
   LayoutDashboard,
+  Network,
   Repeat,
   Server,
   Settings,
@@ -68,6 +69,12 @@ export const NAV = [
     href: "/server",
     label: "Server",
     icon: Server,
+    permission: "server.manage",
+  },
+  {
+    href: "/cluster",
+    label: "Cluster",
+    icon: Network,
     permission: "server.manage",
   },
 ] as const satisfies readonly {

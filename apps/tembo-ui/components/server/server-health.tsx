@@ -13,6 +13,7 @@ import {
   Cpu,
   HardDrive,
   Layers,
+  Network,
   RefreshCw,
   ShieldCheck,
   Zap,
@@ -37,6 +38,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { LoadError } from "@/components/common/load-error"
 import { PageHeader } from "@/components/layout/page-header"
 import { useServerHealth, useStartIntegrityCheck } from "@/hooks/use-buckets"
+import { useCluster } from "@/hooks/use-cluster"
 import type { ServerHealth } from "@/lib/api/storage.api"
 import { WORKS } from "@/lib/docs/examples"
 import { formatBytes, formatDateTime, formatNumber, plural } from "@/lib/format"
@@ -157,13 +159,15 @@ function Tile({
   label,
   value,
   hint,
+  className,
 }: {
   label: string
   value: ReactNode
   hint?: string
+  className?: string
 }) {
   return (
-    <div className="bg-card px-4 py-4 sm:px-5">
+    <div className={cn("bg-card px-4 py-4 sm:px-5", className)}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
         {value}
@@ -288,6 +292,8 @@ export function ServerHealthPage() {
   const { data, error, refetch, isFetching, dataUpdatedAt } = useServerHealth()
   const check = useStartIntegrityCheck()
   const samples = useSamples(data, dataUpdatedAt)
+  // Only asked for those who run the server
+  const cluster = useCluster()
 
   if (error && !data)
     return (
@@ -376,7 +382,7 @@ export function ServerHealthPage() {
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-3 xl:grid-cols-7">
         <Tile
           label="Operations / s"
           value={zc ? formatNumber(Math.round(zc.operations.iops)) : "—"}
@@ -429,11 +435,47 @@ export function ServerHealthPage() {
           }
           hint={
             data?.process?.threads
-              ? `${data.process.threads} threads`
+              ? `${formatNumber(data.process.threads)} engine ${data.process.threads === 1 ? "thread" : "threads"}`
               : undefined
           }
         />
+        <Tile
+          label="Machine"
+          className="col-span-2 md:col-span-3 xl:col-span-1"
+          value={
+            data?.process?.cpus != null
+              ? `${formatNumber(data.process.cpus)} ${data.process.cpus === 1 ? "CPU" : "CPUs"}`
+              : "—"
+          }
+          hint={
+            data?.process?.machineMemoryBytes != null
+              ? `${formatBytes(data.process.machineMemoryBytes)} memory`
+              : data && !data.admin
+                ? "for those who run it"
+                : undefined
+          }
+        />
       </dl>
+
+      {cluster.data?.mode === "cluster" && (
+        <Link
+          href="/cluster"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-5 py-3 text-sm hover:bg-muted/40"
+        >
+          <Network aria-hidden="true" className="size-4" />
+          <span className="font-medium">
+            Part of cluster {cluster.data.clusterId}
+          </span>
+          <span className="text-muted-foreground">
+            This is node {cluster.data.node} of{" "}
+            {cluster.data.members.filter((m) => m.state !== "Left").length}. The
+            numbers here are this node&apos;s own.
+          </span>
+          <span className="font-medium underline-offset-4 sm:ml-auto">
+            See the cluster
+          </span>
+        </Link>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
