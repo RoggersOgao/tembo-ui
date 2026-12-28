@@ -68,11 +68,18 @@ function Answer({
   const coded = k && "primary" in k ? k : null
   return (
     <div className="grid gap-4">
-      {!found.found && (
-        <p className="rounded-lg border bg-muted/40 p-3 text-sm">
-          There is no file {found.bucket}/{found.key}. A file of that name would
-          be kept on the nodes below.
+      {found.problem ? (
+        <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          Whether the file is there could not be found out:{" "}
+          {found.problem.replace(/\.$/, "")}. It belongs on the nodes below.
         </p>
+      ) : (
+        !found.found && (
+          <p className="rounded-lg border bg-muted/40 p-3 text-sm">
+            There is no file {found.bucket}/{found.key}. A file of that name
+            would be kept on the nodes below.
+          </p>
+        )
       )}
       <Facts
         rows={[

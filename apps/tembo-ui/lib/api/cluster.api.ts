@@ -102,6 +102,8 @@ export interface FileLocation {
   keeping: ObjectKeeping | null
   cold: boolean
   found: boolean
+  /** Why it is not known whether the file is there. */
+  problem: string | null
 }
 
 export type ErasureScheme =

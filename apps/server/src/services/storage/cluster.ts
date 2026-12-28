@@ -126,6 +126,8 @@ export interface FileLocation {
   /** The file is in the cold store (`TEMBO_COLD_DIR`). */
   cold: boolean
   found: boolean
+  /** Why it is not known whether the file is there, such as too few nodes answering. */
+  problem: string | null
 }
 
 type Scheme = "replicated" | { scheme: string; toleratesDown: number }
@@ -227,13 +229,34 @@ export const cluster = {
           keeping: found,
           cold: space === "cold",
           found: true,
+          problem: null,
         }
       } catch (error) {
-        // Not in this store: try the other. Anything else: the placement is still worth showing
-        if (!notThere(error)) break
+        // Not in this store: try the other. Anything else: the placement is still worth showing, with why
+        if (!notThere(error))
+          return {
+            bucket,
+            key,
+            placement,
+            keeping: null,
+            cold: false,
+            found: false,
+            problem:
+              error instanceof HttpError
+                ? error.message
+                : "The engine could not say how it is kept",
+          }
       }
     }
-    return { bucket, key, placement, keeping: null, cold: false, found: false }
+    return {
+      bucket,
+      key,
+      placement,
+      keeping: null,
+      cold: false,
+      found: false,
+      problem: null,
+    }
   },
 
   /** Asks every node to sweep now. The engine answers 202 at once. */
