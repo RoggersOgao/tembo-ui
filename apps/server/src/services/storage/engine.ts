@@ -97,6 +97,9 @@ async function temboGet(
 /** The query names each command is to carry, for the one middleware that adds them. */
 const queries = new WeakMap<object, Record<string, string>>()
 
+/** Said once: an engine that makes no pictures is a fact about its image, not about each file */
+let warnedNoRenderer = false
+
 /**
  * Adds query names to a command before it is signed, so the signature covers them. Called again on the same command
  * (a stream request made for a person), it adds to the same names: one middleware per command, as the SDK requires.
@@ -1499,12 +1502,14 @@ export const engine = {
   /**
    * A thumbnail the engine makes (a picture, or a video's typical frame), `width` wide, in the best format `accept`
    * allows. Null when this file cannot have one; "unavailable" when the engine makes no pictures (no renderer).
+   * `fileEtag`, the file's own, tells a thumbnail from the file sent back whole.
    */
   async thumbnail(
     bucket: string,
     key: string,
     width: number,
-    accept: string | undefined
+    accept: string | undefined,
+    fileEtag?: string
   ): Promise<
     | {
         body: ReadableStream<Uint8Array>
@@ -1529,10 +1534,29 @@ export const engine = {
       throw new Error(
         `The engine could not make a thumbnail (${answer.status})`
       )
+    // An engine without its renderer (an image built before it carried one, or never rebuilt) does not know the
+    // query and sends the file itself: a whole video, or the full picture, under the file's own ETag (a thumbnail has
+    // its own). That is no thumbnail, so this server makes it instead
+    const contentType = answer.headers.get("content-type") ?? ""
+    const etag = clean(answer.headers.get("etag") ?? undefined)
+    if (
+      !contentType.startsWith("image/") ||
+      (!!fileEtag && etag === clean(fileEtag))
+    ) {
+      await answer.body.cancel()
+      if (!warnedNoRenderer) {
+        warnedNoRenderer = true
+        logger.warn(
+          "The engine answered a thumbnail with the file itself: it makes no pictures (is its image built with tembo-render-worker? rebuild it from ../tembo). This server makes them meanwhile.",
+          { contentType }
+        )
+      }
+      return "unavailable"
+    }
     return {
       body: answer.body,
-      contentType: answer.headers.get("content-type") ?? "image/webp",
-      etag: answer.headers.get("etag"),
+      contentType,
+      etag: etag || null,
     }
   },
 

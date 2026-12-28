@@ -347,7 +347,13 @@ export class ObjectService {
       return null
     const kind = thumbnailKind(key, file.contentType)
     if (kind === "image" || kind === "video") {
-      const made = await engine.thumbnail(bucket.name, key, width, accept)
+      const made = await engine.thumbnail(
+        bucket.name,
+        key,
+        width,
+        accept,
+        file.etag
+      )
       if (made === null) return null
       if (made !== "unavailable") return made
     }

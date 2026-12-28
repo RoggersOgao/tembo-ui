@@ -417,10 +417,14 @@ export const storageApi = {
       `${bucket(id)}/objects/details${query({ key })}`,
       signal
     ),
-  /** A small picture of what a file holds. `v` (its ETag) makes a new address for each version, so browsers may keep it. */
+  /**
+   * A small picture of what a file holds. `v` (its ETag) makes a new address for each version, so browsers may keep it.
+   * Its number starts every address anew when what was kept may be wrong: 2, as an engine without its renderer had
+   * sent whole files for thumbnails, and browsers kept them.
+   */
   thumbnailUrl: (id: string, key: string, etag: string, width: number) =>
     apiUrl(
-      `${bucket(id)}/objects/thumbnail${query({ key, w: width, v: etag })}`
+      `${bucket(id)}/objects/thumbnail${query({ key, w: width, v: `2.${etag}` })}`
     ),
   /** Every file below a folder, however deep, with its size: [key, size] pairs, 10,000 a page. */
   sizes: (id: string, prefix: string, after?: string, signal?: AbortSignal) =>
