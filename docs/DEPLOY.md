@@ -65,7 +65,8 @@ needed.
    set up before it, don't copy the file over the one certbot changed (its HTTPS blocks would go): copy the
    `proxy_cache_path` line to the top of `/etc/nginx/sites-available/drive.intellisirn.com.conf`, and the whole
    `location /_stream/ { … }` block into every `server` block for `s3.intellisirn.com` (the HTTPS one certbot added,
-   and the HTTP one), above `location /`. Then `sudo nginx -t && sudo systemctl reload nginx`, and check it:
+   and the HTTP one), above `location /`. nginx makes the cache's own folder but not the ones above it, so make
+   those first: `sudo mkdir -p /var/cache/nginx`. Then `sudo nginx -t && sudo systemctl reload nginx`, and check it:
 
    ```
    # Any stream address from the dashboard's video viewer (the network tab, a .m4s file): twice
