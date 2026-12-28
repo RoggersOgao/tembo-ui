@@ -309,13 +309,13 @@ function VideoPreview({
     if (ready) void loadHls().then((h) => setHls(() => h))
   }, [ready])
 
-  // Not switched to the stream under someone already watching the file; a renewed token always is
+  // Switched to the stream as soon as it's ready, even under someone watching the file, so the quality menu appears
+  // without a reload: playback picks up where it was, playing or paused. A renewed token is switched the same way
   const [source, setSource] = useState<string | null>(null)
   const [resume, setResume] = useState({ time: 0, play: false })
   const wanted = ready && hls ? stream.master : null
   useEffect(() => {
     if (!wanted || wanted === source) return
-    if (source === null && playing.current) return
     setResume({ time: time.current, play: playing.current })
     setSource(wanted)
   }, [wanted, source])
