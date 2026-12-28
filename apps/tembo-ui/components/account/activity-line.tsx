@@ -52,6 +52,9 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "kms.update": { label: "Turned on or off KMS key", icon: KeyRound },
   "remote.create": { label: "Added server", icon: Server },
   "remote.delete": { label: "Removed server", icon: Server },
+  "cluster.member": { label: "Changed the state of", icon: Server },
+  "cluster.repair": { label: "Started a repair of the", icon: Server },
+  "cluster.erasure": { label: "Changed erasure coding of", icon: Layers },
 }
 
 export const actionOf = (action: string) =>
