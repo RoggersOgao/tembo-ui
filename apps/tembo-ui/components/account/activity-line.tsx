@@ -12,6 +12,7 @@ import {
   KeyRound,
   Layers,
   Link2,
+  ScrollText,
   Server,
   Snowflake,
   SlidersHorizontal,
@@ -68,6 +69,12 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
     label: "Changed the snapshot schedule of",
     icon: CalendarClock,
   },
+  "audit.retention": {
+    label: "Changed how long the audit log keeps",
+    icon: ScrollText,
+  },
+  "audit.export": { label: "Exported the", icon: ScrollText },
+  "audit.bundle": { label: "Downloaded a bundle of the", icon: ScrollText },
 }
 
 export const actionOf = (action: string) =>

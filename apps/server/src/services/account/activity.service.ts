@@ -42,6 +42,9 @@ export type Action =
   | "snapshot.delete"
   | "snapshot.restore"
   | "snapshot.schedule"
+  | "audit.retention"
+  | "audit.export"
+  | "audit.bundle"
 
 export interface ActivityQuery {
   page: number

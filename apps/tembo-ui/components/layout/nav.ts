@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Network,
   Repeat,
+  ScrollText,
   Server,
   Settings,
   Trash2,
@@ -75,6 +76,12 @@ export const NAV = [
     href: "/cluster",
     label: "Cluster",
     icon: Network,
+    permission: "server.manage",
+  },
+  {
+    href: "/audit",
+    label: "Audit log",
+    icon: ScrollText,
     permission: "server.manage",
   },
 ] as const satisfies readonly {

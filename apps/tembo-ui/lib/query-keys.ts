@@ -60,3 +60,10 @@ export const snapshotKeys = {
   restores: (bucketId: string) =>
     [...snapshotKeys.bucket(bucketId), "restores"] as const,
 }
+export const auditKeys = {
+  all: ["audit"] as const,
+  status: ["audit", "status"] as const,
+  records: (filter: object) => ["audit", "records", filter] as const,
+  live: ["server-live"] as const,
+  metrics: ["server-metrics"] as const,
+}
