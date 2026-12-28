@@ -179,7 +179,7 @@ function EditForm({
                     </InputGroupAddon>
                   </InputGroup>
                   <FieldDescription className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span>Now {say(info, applies)}</span>
+                    <span>Now {say(info, applies, limits.effective)}</span>
                     <Badge variant={set ? "default" : "outline"}>
                       {set ? "own" : "default"}
                     </Badge>

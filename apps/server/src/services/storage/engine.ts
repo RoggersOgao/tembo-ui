@@ -94,15 +94,28 @@ async function temboGet(
   return answer
 }
 
-/** Adds query names to a command before it is signed, so the signature covers them. */
+/** The query names each command is to carry, for the one middleware that adds them. */
+const queries = new WeakMap<object, Record<string, string>>()
+
+/**
+ * Adds query names to a command before it is signed, so the signature covers them. Called again on the same command
+ * (a stream request made for a person), it adds to the same names: one middleware per command, as the SDK requires.
+ */
 function withQuery<C extends GetObjectCommand>(
   command: C,
   query: Record<string, string>
 ): C {
+  const known = queries.get(command)
+  if (known) {
+    Object.assign(known, query)
+    return command
+  }
+  const all = { ...query }
+  queries.set(command, all)
   command.middlewareStack.add(
     (next) => (args) => {
       const request = args.request as { query?: Record<string, string> }
-      request.query = { ...request.query, ...query }
+      request.query = { ...request.query, ...all }
       return next(args)
     },
     { step: "build", name: "temboQuery" }

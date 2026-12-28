@@ -26,6 +26,8 @@ export interface FieldInfo {
   /** 0 means no limit (all but the access key share). */
   zeroIsNone?: boolean
   max?: number
+  /** For a burst: the speed it is a burst of. With no speed limit, there is no burst to speak of. */
+  speed?: (e: Effective) => number
 }
 
 const rate = (
@@ -150,6 +152,7 @@ export const GROUPS: { title: string; hint: string; fields: FieldInfo[] }[] = [
         unit: "MB",
         scale: MB,
         read: rate("upload", "burst"),
+        speed: rate("upload", "perSec"),
       },
       {
         field: "downloadBytesPerSec",
@@ -165,6 +168,7 @@ export const GROUPS: { title: string; hint: string; fields: FieldInfo[] }[] = [
         unit: "MB",
         scale: MB,
         read: rate("download", "burst"),
+        speed: rate("download", "perSec"),
       },
     ],
   },
@@ -178,9 +182,14 @@ const trim = (n: number) => Number(n.toFixed(n >= 100 ? 0 : 2))
 export const toForm = (info: FieldInfo, value: number) =>
   String(trim(value / info.scale))
 
-/** A value of the engine's, in words: "10 GB", "100 per second", "No limit". */
-export function say(info: FieldInfo, value: number): string {
+/** A value of the engine's, in words: "10 GB", "100 per second", "No limit". `applies`: what the rest is, if known. */
+export function say(
+  info: FieldInfo,
+  value: number,
+  applies?: Effective
+): string {
   if (info.zeroIsNone && value === 0) return "No limit"
+  if (info.speed && applies && info.speed(applies) === 0) return "No limit"
   switch (info.unit) {
     case "GB":
     case "MB":

@@ -56,7 +56,7 @@ export function MyUsage() {
                 {rates
                   .map(
                     (f) =>
-                      `${f.label.toLowerCase()} ${say(f, f.read(data.effective))}`
+                      `${f.label.toLowerCase()} ${say(f, f.read(data.effective), data.effective)}`
                   )
                   .join(", ")}
                 . Ask whoever runs this server to change your limits.

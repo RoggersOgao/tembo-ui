@@ -63,7 +63,10 @@ function Defaults({ defaults }: { defaults: Effective }) {
           <div key={g.title} className="grid content-start gap-2">
             <h3 className="text-sm font-medium">{g.title}</h3>
             <Facts
-              rows={g.fields.map((f) => [f.label, say(f, f.read(defaults))])}
+              rows={g.fields.map((f) => [
+                f.label,
+                say(f, f.read(defaults), defaults),
+              ])}
             />
           </div>
         ))}
@@ -184,7 +187,7 @@ export function LimitsPage() {
                 </InputGroupAddon>
                 <InputGroupInput
                   aria-label="Search the list"
-                  placeholder="Search by name, email or id"
+                  placeholder="Search the people listed below"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value)
