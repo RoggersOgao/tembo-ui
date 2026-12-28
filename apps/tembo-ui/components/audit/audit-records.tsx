@@ -38,8 +38,15 @@ function Result({ r }: { r: AuditRecord }) {
   )
 }
 
-const who = (r: AuditRecord) =>
-  r.principal ?? r.access_key_id ?? (r.gap ? "—" : "Anonymous")
+const who = (r: AuditRecord) => {
+  const name =
+    r.principalName ??
+    r.principal ??
+    r.access_key_id ??
+    (r.gap ? "—" : "Anonymous")
+  // Made by this dashboard for the person signed in
+  return r.via === "operator" ? `${name} · via the dashboard` : name
+}
 
 const where = (r: AuditRecord) =>
   r.bucket ? `${r.bucket}${r.key ? `/${r.key}` : ""}` : "—"

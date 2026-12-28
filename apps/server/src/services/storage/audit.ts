@@ -9,6 +9,8 @@ import { logger } from "@intellisirn/logger"
 
 import { ENV } from "../../config/config"
 import { HttpError } from "../../utils/http-error"
+import { db } from "@repo/database"
+
 import { control } from "./engine"
 
 /** GET /_tembo/audit/status: counted since the engine started, on this node. */
@@ -66,6 +68,10 @@ export interface AuditRecord {
   duration_us: number
   principal?: string
   member?: string
+  /** "operator": made by this server's credential for `principal` (a person signed in here) */
+  via?: string
+  /** The name of the person `principal` names, when it is someone of this server's */
+  principalName?: string
   access_key_id?: string
   source_ip?: string
   user_agent?: string
@@ -276,12 +282,14 @@ export const audit = {
         body: { tenant, days },
       }
     ),
-  page: (filter: AuditFilter, cursor?: string, limit?: number) =>
-    control<{ items: AuditRecord[]; next: string | null }>(
+  page: async (filter: AuditFilter, cursor?: string, limit?: number) => {
+    const page = await control<{ items: AuditRecord[]; next: string | null }>(
       "read the audit log",
       `audit${query({ ...filter, cursor, limit })}`,
       { timeoutMs: 60_000 }
-    ),
+    )
+    return { ...page, items: await withNames(page.items) }
+  },
   verify: (
     filter: Pick<AuditFilter, "from" | "to" | "tenant">,
     cursor?: string,
@@ -336,4 +344,23 @@ export const audit = {
     parseMetrics(
       await (await controlRaw("read the engine's metrics", "metrics")).text()
     ),
+}
+
+/** The names of the people the records name: one look-up per page. */
+async function withNames(items: AuditRecord[]): Promise<AuditRecord[]> {
+  const ids = [
+    ...new Set(items.flatMap((r) => [r.principal, r.member]).filter(Boolean)),
+  ] as string[]
+  if (!ids.length) return items
+  const people = await db.user
+    .findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, email: true },
+    })
+    .catch(() => [])
+  const names = new Map(people.map((p) => [p.id, p.name || p.email]))
+  return items.map((r) => {
+    const name = r.principal ? names.get(r.principal) : undefined
+    return name ? { ...r, principalName: name } : r
+  })
 }

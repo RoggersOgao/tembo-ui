@@ -52,6 +52,9 @@ export interface AuditRecord {
   time: number
   duration_us: number
   principal?: string
+  /** "operator": made by the dashboard for `principal` */
+  via?: string
+  principalName?: string
   member?: string
   access_key_id?: string
   source_ip?: string
