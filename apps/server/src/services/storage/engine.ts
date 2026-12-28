@@ -259,6 +259,23 @@ export interface ObjectPage {
   next: string | null
 }
 
+/** Reads a bucket as one of its snapshots has it (`?tembo-snapshot=`): added before signing, so it is signed. */
+const asOf = <C extends { middlewareStack: unknown }>(
+  command: C,
+  snapshot?: string
+): C => {
+  if (snapshot)
+    (command.middlewareStack as GetObjectCommand["middlewareStack"]).add(
+      (next) => (args) => {
+        const request = args.request as { query?: Record<string, string> }
+        request.query = { ...request.query, "tembo-snapshot": snapshot }
+        return next(args)
+      },
+      { step: "build", name: "temboSnapshot" }
+    )
+  return command
+}
+
 const clean = (etag?: string) => (etag ?? "").replace(/"/g, "")
 /** Sorts after every key inside a folder, so a listing can step over a folder it has already seen. */
 const END = "\u{10FFFF}"
@@ -441,7 +458,7 @@ export interface RemoteServer {
 }
 
 /** Asks the engine about itself, under /_tembo/, with the control token. */
-async function control<T>(
+export async function control<T>(
   what: string,
   path: string,
   init: { method?: string; body?: unknown; timeoutMs?: number } = {}
@@ -481,6 +498,8 @@ async function control<T>(
     if (res.status === 404) throw new HttpError(ErrorCode.NOT_FOUND, message)
     if (res.status === 409 || res.status === 412)
       throw new HttpError(ErrorCode.CONFLICT, message)
+    if (res.status === 503)
+      throw new HttpError(ErrorCode.SERVICE_UNAVAILABLE, message)
     if (res.status < 500) throw new HttpError(ErrorCode.BAD_REQUEST, message)
     throw new Error(`${what}: ${message}`)
   }
@@ -627,6 +646,8 @@ export const engine = {
       delimiter?: boolean
       after?: string
       limit: number
+      /** As this snapshot of the bucket has it. */
+      snapshot?: string
     }
   ): Promise<ObjectPage> {
     const { prefix = "", delimiter = false, limit } = options
@@ -637,16 +658,19 @@ export const engine = {
     for (;;) {
       const page = await call("list", () =>
         s3.send(
-          new ListObjectsV2Command({
-            Bucket: bucket,
-            Prefix: prefix || undefined,
-            Delimiter: delimiter ? "/" : undefined,
-            StartAfter: after,
-            MaxKeys: Math.min(
-              1000,
-              Math.max(1, limit - folders.size - objects.length)
-            ),
-          })
+          asOf(
+            new ListObjectsV2Command({
+              Bucket: bucket,
+              Prefix: prefix || undefined,
+              Delimiter: delimiter ? "/" : undefined,
+              StartAfter: after,
+              MaxKeys: Math.min(
+                1000,
+                Math.max(1, limit - folders.size - objects.length)
+              ),
+            }),
+            options.snapshot
+          )
         )
       )
       const pageFolders = (page.CommonPrefixes ?? []).flatMap(
@@ -1237,16 +1261,26 @@ export const engine = {
     }
   },
 
-  async read(bucket: string, key: string, range?: string, versionId?: string) {
+  async read(
+    bucket: string,
+    key: string,
+    range?: string,
+    versionId?: string,
+    /** As this snapshot of the bucket has it. */
+    snapshot?: string
+  ) {
     try {
       const object = await call("read", () =>
         s3.send(
-          new GetObjectCommand({
-            Bucket: bucket,
-            Key: key,
-            Range: range,
-            VersionId: versionId,
-          })
+          asOf(
+            new GetObjectCommand({
+              Bucket: bucket,
+              Key: key,
+              Range: range,
+              VersionId: versionId,
+            }),
+            snapshot
+          )
         )
       )
       return {
