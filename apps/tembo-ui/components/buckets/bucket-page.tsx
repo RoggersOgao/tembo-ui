@@ -27,6 +27,7 @@ import { useBucket, useBucketSettings } from "@/hooks/use-buckets"
 import { ApiError } from "@/lib/api/client"
 import { formatBytes, plural } from "@/lib/format"
 import { BucketSettings } from "./bucket-settings"
+import { SnapshotsTab } from "@/components/snapshots/snapshots-tab"
 import { useCan } from "@/hooks/use-account"
 
 export function BucketPage({ id }: { id: string }) {
@@ -38,7 +39,10 @@ export function BucketPage({ id }: { id: string }) {
   const canRestore = useCan("files.restore")
   const canCode = useCan("developers.view")
   const asked = params.get("tab")
-  const tab = asked === "settings" || asked === "deleted" ? asked : "files"
+  const tab =
+    asked === "settings" || asked === "deleted" || asked === "snapshots"
+      ? asked
+      : "files"
   const path = params.get("path") ?? ""
 
   if (error instanceof ApiError && error.status === 404) {
@@ -111,6 +115,9 @@ export function BucketPage({ id }: { id: string }) {
                 Deleted
               </TabsTrigger>
             )}
+          <TabsTrigger value="snapshots" className="px-4">
+            Snapshots
+          </TabsTrigger>
           <TabsTrigger value="settings" className="px-4">
             Settings
           </TabsTrigger>
@@ -126,6 +133,9 @@ export function BucketPage({ id }: { id: string }) {
         </TabsContent>
         <TabsContent value="deleted">
           <DeletedFiles bucketId={id} />
+        </TabsContent>
+        <TabsContent value="snapshots">
+          {tab === "snapshots" && <SnapshotsTab bucket={bucket} />}
         </TabsContent>
         <TabsContent value="settings">
           <BucketSettings bucket={bucket} />

@@ -1,7 +1,10 @@
 import {
   PenLine,
   Archive,
+  ArchiveRestore,
   ArchiveX,
+  Camera,
+  CalendarClock,
   Download,
   FolderInput,
   FolderPlus,
@@ -52,6 +55,16 @@ const ACTIONS: Record<string, { label: string; icon: LucideIcon }> = {
   "kms.update": { label: "Turned on or off KMS key", icon: KeyRound },
   "remote.create": { label: "Added server", icon: Server },
   "remote.delete": { label: "Removed server", icon: Server },
+  "snapshot.create": { label: "Took a snapshot of", icon: Camera },
+  "snapshot.delete": { label: "Deleted a snapshot of", icon: Trash2 },
+  "snapshot.restore": {
+    label: "Restored files from a snapshot into",
+    icon: ArchiveRestore,
+  },
+  "snapshot.schedule": {
+    label: "Changed the snapshot schedule of",
+    icon: CalendarClock,
+  },
 }
 
 export const actionOf = (action: string) =>

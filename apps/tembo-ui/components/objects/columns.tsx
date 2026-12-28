@@ -3,6 +3,7 @@ import {
   Download,
   Folder,
   FolderInput,
+  History,
   PenLine,
   Info,
   Link2,
@@ -42,6 +43,7 @@ export type EntryAction =
   | "move"
   | "rename"
   | "delete"
+  | "restore"
 
 export const entrySorts: readonly SortDef<Entry>[] = [
   {
@@ -67,9 +69,19 @@ export const entryColumns = (
   folderHref: (key: string) => string,
   act: (entry: Entry, action: EntryAction) => void,
   /** What the person's role allows: the menu leaves out the rest */
-  may: { share: boolean; update: boolean; delete: boolean }
+  may: {
+    share: boolean
+    update: boolean
+    delete: boolean
+    /** Put back from a snapshot */
+    restore?: boolean
+    /** The Details item: a file of the past has no details to show */
+    details?: boolean
+  },
+  /** A snapshot's files: no pictures (they would be of the files there now), nothing to select */
+  look: { thumbs?: boolean; select?: boolean } = {}
 ): Col<Entry>[] => [
-  selectColumn<Entry>(),
+  ...(look.select === false ? [] : [selectColumn<Entry>()]),
   {
     id: "name",
     header: "Name",
@@ -81,7 +93,7 @@ export const entryColumns = (
         "flex max-w-[min(34rem,60vw)] items-center gap-2.5 text-left font-medium hover:underline"
       const inside = (
         <>
-          {e.kind === "folder" || e.size === 0 ? (
+          {e.kind === "folder" || e.size === 0 || look.thumbs === false ? (
             <Icon
               aria-hidden="true"
               className={`size-4 shrink-0 ${e.kind === "folder" ? "fill-chart-storage/20 text-chart-storage" : "text-muted-foreground"}`}
@@ -153,9 +165,11 @@ export const entryColumns = (
         <DropdownMenuContent align="end" className="w-44">
           {e.kind === "file" && (
             <>
-              <DropdownMenuItem onClick={() => act(e, "open")}>
-                <Info aria-hidden="true" /> Details
-              </DropdownMenuItem>
+              {may.details !== false && (
+                <DropdownMenuItem onClick={() => act(e, "open")}>
+                  <Info aria-hidden="true" /> Details
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => act(e, "download")}>
                 <Download aria-hidden="true" /> Download
               </DropdownMenuItem>
@@ -165,6 +179,11 @@ export const entryColumns = (
                 </DropdownMenuItem>
               )}
             </>
+          )}
+          {may.restore && (
+            <DropdownMenuItem onClick={() => act(e, "restore")}>
+              <History aria-hidden="true" /> Restore…
+            </DropdownMenuItem>
           )}
           {may.update && (
             <>
