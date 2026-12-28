@@ -125,11 +125,37 @@ const statusOf = (error: unknown) =>
   (error as { $metadata?: { httpStatusCode?: number } })?.$metadata
     ?.httpStatusCode
 
+/** The engine's `QuotaExceeded` (403) and `SlowDown` (503, with Retry-After), as answers a person can act on. */
+function limitRefusal(error: unknown): HttpError | null {
+  const code = codeOf(error)
+  if (code === "QuotaExceeded") {
+    const message = (error as Error).message || ""
+    return new HttpError(
+      ErrorCode.FORBIDDEN,
+      // The engine's own words: "This bucket has reached its size limit.", "This account has reached its limit of files."
+      message.includes("bucket")
+        ? message
+        : message.includes("files")
+          ? "Your limit of files is reached. Delete some files to make room."
+          : "Your storage quota is full. Delete some files to make room."
+    )
+  }
+  if (code === "SlowDown")
+    return new HttpError(
+      ErrorCode.TOO_MANY_REQUESTS,
+      "Too many requests, try again in a moment."
+    )
+  return null
+}
+
 /** Runs an engine call, and turns "cannot be reached" into an answer instead of a crash. */
 async function call<T>(what: string, run: () => Promise<T>): Promise<T> {
   try {
     return await run()
   } catch (error) {
+    // A storage quota or a request rate the engine holds this account to: said plainly, whatever was asked
+    const limited = limitRefusal(error)
+    if (limited) throw limited
     if (statusOf(error)) throw error // the engine answered: the caller knows what its "no" means
     logger.error(
       `[engine] ${what} failed: the storage engine could not be reached`,
@@ -441,7 +467,7 @@ export interface RemoteServer {
 }
 
 /** Asks the engine about itself, under /_tembo/, with the control token. */
-async function control<T>(
+export async function control<T>(
   what: string,
   path: string,
   init: { method?: string; body?: unknown; timeoutMs?: number } = {}

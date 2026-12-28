@@ -2,12 +2,14 @@ import express, { Router } from "express"
 
 import { BackupController } from "../../controllers/storage/backup.controller"
 import { BucketController } from "../../controllers/storage/bucket.controller"
+import { LimitsController } from "../../controllers/storage/limits.controller"
 import { ObjectController } from "../../controllers/storage/object.controller"
 import { ServerController } from "../../controllers/storage/server.controller"
 import { UploadController } from "../../controllers/storage/upload.controller"
 import {
   authMiddleware,
   requirePermission as can,
+  requireAdmin,
   requireScope,
   requireSession,
 } from "../../middlewares/auth.middleware"
@@ -373,6 +375,27 @@ router.delete(
   requireSession,
   can("replication.manage"),
   route(ServerController.removeRemote)
+)
+
+// ── Limits and quotas (the engine's, per person) ──────────────────────────────
+// Listing and changing them is for the people who run the server; anyone may read their own usage
+router.get(
+  "/limits/mine",
+  requireScope("bucket:read"),
+  route(LimitsController.mine)
+)
+router.get("/limits", requireAdmin, route(LimitsController.list))
+router.get("/limits/people", requireAdmin, route(LimitsController.people))
+router.get("/limits/tenants/:tenant", requireAdmin, route(LimitsController.get))
+router.patch(
+  "/limits/tenants/:tenant",
+  requireAdmin,
+  route(LimitsController.change)
+)
+router.delete(
+  "/limits/tenants/:tenant",
+  requireAdmin,
+  route(LimitsController.reset)
 )
 
 export default router

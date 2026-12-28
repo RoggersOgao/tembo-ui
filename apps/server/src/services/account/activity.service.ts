@@ -35,6 +35,8 @@ export type Action =
   | "backup.create"
   | "backup.restore"
   | "backup.delete"
+  | "limits.update"
+  | "limits.reset"
 
 export interface ActivityQuery {
   page: number
@@ -52,7 +54,7 @@ export class ActivityService {
     req: Request,
     action: Action,
     entity: {
-      type: "bucket" | "object" | "key" | "kms-key" | "server"
+      type: "bucket" | "object" | "key" | "kms-key" | "server" | "tenant"
       id?: string
       name: string
       bucketId?: string
