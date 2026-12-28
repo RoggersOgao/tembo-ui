@@ -209,7 +209,7 @@ export function AddNode({
             </NativeSelect>
             <CopyButton text={text} size="sm" />
           </div>
-          <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed">
+          <pre className="rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
             {text}
           </pre>
         </div>

@@ -10,7 +10,8 @@ function TableFrame({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="table-frame"
-      className="rounded-2xl border bg-muted/60 p-1.5"
+      // min-w-0: in a grid or flex layout a wide table scrolls inside its frame instead of widening the page
+      className="min-w-0 rounded-2xl border bg-muted/60 p-1.5"
     >
       <div
         className={cn(

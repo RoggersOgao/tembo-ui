@@ -251,11 +251,12 @@ export function ClusterPage() {
       ) : (
         <>
           <Summary report={data} />
-          <section className="grid gap-3">
+          {/* min-w-0: a wide table scrolls in its frame instead of widening the page */}
+          <section className="grid min-w-0 gap-3">
             <h2 className="text-lg font-semibold">Members</h2>
             <Members report={data} />
           </section>
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid items-start gap-6 xl:grid-cols-2 [&>*]:min-w-0">
             <WhereIsFile report={data} />
             <AddNode report={data} erasure={erasure.data} />
           </div>
