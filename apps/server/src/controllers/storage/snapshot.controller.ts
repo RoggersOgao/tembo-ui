@@ -5,7 +5,7 @@ import { createSuccessResponse } from "@intellisirn/api-utils"
 import { may } from "../../middlewares/auth.middleware"
 import { ActivityService } from "../../services/account/activity.service"
 import {
-  SNAPSHOT_LIMIT,
+  SNAPSHOT_KEEP_MAX,
   SnapshotService,
 } from "../../services/storage/snapshots"
 import { badRequest, forbidden } from "../../utils/http-error"
@@ -241,7 +241,7 @@ export class SnapshotController {
     }>(req, {
       // From every 15 minutes to once a year
       everySecs: "required|number|integer|min:900|max:31536000",
-      keep: `required|number|integer|min:1|max:${SNAPSHOT_LIMIT}`,
+      keep: `required|number|integer|min:1|max:${SNAPSHOT_KEEP_MAX}`,
       prefix: "optional|string|max:1024",
       expiresInDays: "optional|nullable|number|integer|min:1|max:3650",
     })

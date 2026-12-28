@@ -16,8 +16,12 @@ import {
 import { BucketService } from "./bucket.service"
 import { control, engine, type ObjectPage } from "./engine"
 
-/** The most snapshots a bucket may have: the engine's TEMBO_SNAPSHOT_MAX_PER_BUCKET, 64 unless it was changed. */
+/** The most snapshots a bucket may have, for engines that do not say: TEMBO_SNAPSHOT_MAX_PER_BUCKET's default. */
 export const SNAPSHOT_LIMIT = 64
+/** Far above any sensible keep; the engine refuses one above its own limit, with the reason. */
+export const SNAPSHOT_KEEP_MAX = 10_000
+/** The engine's own limit (TEMBO_SNAPSHOT_MAX_PER_BUCKET), as its list says it. */
+const limitOf = (listing: EngineListing) => listing.limit ?? SNAPSHOT_LIMIT
 const PAGE = 1000
 /** Restores shown for a bucket: the newest ones. */
 const RESTORES_SHOWN = 10
@@ -45,6 +49,8 @@ interface EngineListing {
   snapshots: EngineSnapshot[]
   schedule: EngineSchedule | null
   held: { bytes: number; versions: number; countedMs: number }
+  /** TEMBO_SNAPSHOT_MAX_PER_BUCKET; engines before it was reported leave it out. */
+  limit?: number
 }
 interface EngineJob {
   id: string
@@ -180,7 +186,7 @@ export class SnapshotService {
       snapshots: listing.snapshots
         .map(viewSnapshot)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-      limit: SNAPSHOT_LIMIT,
+      limit: limitOf(listing),
       schedule: viewSchedule(listing.schedule),
       heldBytes: listing.held?.bytes ?? 0,
       heldVersions: listing.held?.versions ?? 0,
@@ -198,7 +204,7 @@ export class SnapshotService {
       "list snapshots",
       path(bucket.name)
     )
-    if (listing.snapshots.length >= SNAPSHOT_LIMIT)
+    if (listing.snapshots.length >= limitOf(listing))
       throw conflict(
         `This bucket has ${listing.snapshots.length} snapshots, the most it can have. Delete one first.`
       )
