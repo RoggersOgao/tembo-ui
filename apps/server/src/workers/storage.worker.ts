@@ -8,13 +8,18 @@ import { logger } from "@intellisirn/logger"
 
 import { ENV } from "../config/config"
 import { queueConnection } from "../queues/redis-connection"
-import { recountBucket } from "../queues/storage/storage-queue"
+import {
+  recountBucket,
+  watchRestore,
+  type StorageJobs,
+} from "../queues/storage/storage-queue"
 import { emailTransporter } from "../services/email-transporter"
 import { emailService } from "../services/email.service"
 import { NotificationService } from "../services/account/notification.service"
 import { BucketService } from "../services/storage/bucket.service"
 import { engine, type VersionMarker } from "../services/storage/engine"
 import { UploadService } from "../services/storage/upload.service"
+import { SnapshotService } from "../services/storage/snapshots"
 import { eraseAccount } from "../services/account/erase.service"
 import { emitToUser } from "../sockets/ws-server"
 
@@ -162,6 +167,18 @@ async function sweep(): Promise<void> {
   })
 }
 
+/** A restore still running is looked at again later; one that ended (or is gone) has its target counted again. */
+async function followRestore(
+  data: StorageJobs["restore-watch"]
+): Promise<void> {
+  const running = await SnapshotService.restoreRunning(data.restoreId)
+  if (running && Date.now() < data.until) {
+    await watchRestore(data, 5000)
+    return
+  }
+  await BucketService.filesChanged(data.userId, data.bucketId)
+}
+
 const worker = new Worker(
   "storage",
   async (job: Job) => {
@@ -174,6 +191,8 @@ const worker = new Worker(
         return eraseAccount(job.data.userId)
       case "sweep":
         return sweep()
+      case "restore-watch":
+        return followRestore(job.data)
       default:
         logger.warn("[storage-worker] Unknown job name, skipping", {
           name: job.name,

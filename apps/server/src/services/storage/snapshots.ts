@@ -15,6 +15,10 @@ import {
 } from "../../utils/http-error"
 import { BucketService } from "./bucket.service"
 import { control, engine, type ObjectPage } from "./engine"
+import { watchRestore } from "../../queues/storage/storage-queue"
+
+/** How long a restore is followed before its target is counted anyway: a week. */
+const RESTORE_FOLLOWED_FOR = 7 * 24 * 60 * 60 * 1000
 
 /** The most snapshots a bucket may have, for engines that do not say: TEMBO_SNAPSHOT_MAX_PER_BUCKET's default. */
 export const SNAPSHOT_LIMIT = 64
@@ -329,6 +333,13 @@ export class SnapshotService {
       path(bucket.name, snapshotId, "restore"),
       { method: "POST", body }
     )
+    // Followed in the background: its target is counted again once it ends, whether anyone watches or not
+    await watchRestore({
+      userId,
+      bucketId: target.id,
+      restoreId: job.id,
+      until: Date.now() + RESTORE_FOLLOWED_FOR,
+    })
     return {
       bucket,
       target,
@@ -364,16 +375,11 @@ export class SnapshotService {
         ).catch(() => null)
       )
     )
-    const now = Date.now()
     const views: SnapshotRestore[] = []
     for (const answer of answers) {
       if (!answer) continue
       // Only restores between this person's own buckets
       if (!ids.has(answer.bucket)) continue
-      // Just finished: the bucket it went into is counted again
-      const into = ids.get(answer.target)
-      if (into && answer.finishedMs && now - answer.finishedMs < 60_000)
-        await BucketService.filesChanged(userId, into)
       views.push(this.viewRestore(answer, ids))
     }
     return views
@@ -473,6 +479,19 @@ export class SnapshotService {
       ).catch((error) => {
         if (!missing(error)) throw error
       })
+  }
+
+  /** Whether a restore is still going; one the engine no longer knows counts as ended. */
+  static async restoreRunning(restoreId: string): Promise<boolean> {
+    const job = await control<EngineRestore>(
+      "read a restore",
+      `snapshots/_restores/${encodeURIComponent(restoreId)}`
+    ).catch((error) => {
+      if (error instanceof HttpError && error.code === ErrorCode.NOT_FOUND)
+        return null
+      throw error
+    })
+    return job?.state === "running"
   }
 
   private static viewRestore(

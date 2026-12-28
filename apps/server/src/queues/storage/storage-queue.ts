@@ -14,6 +14,14 @@ export interface StorageJobs {
   "erase-account": { userId: string }
   /** Count every bucket, and clear away uploads nobody finished. */
   sweep: Record<string, never>
+  /** Follow a snapshot restore until it ends, then count the bucket it went into: nobody has to watch it. */
+  "restore-watch": {
+    userId: string
+    bucketId: string
+    restoreId: string
+    /** Given up on after this (ms since the epoch): a restore that hangs is not followed for ever. */
+    until: number
+  }
 }
 
 export const storageQueue = new Queue("storage", {
@@ -37,6 +45,23 @@ export const recountBucket = (bucketId: string) =>
       replace: true,
     },
   })
+
+/**
+ * Looks at the restore again after `delayMs`. Asking twice within a second is one follow-up; the follow-up running
+ * now was asked for longer ago than that, so it can ask for the next.
+ */
+export const watchRestore = (
+  data: StorageJobs["restore-watch"],
+  delayMs = 3000
+) =>
+  storageQueue.add(
+    "restore-watch",
+    data satisfies StorageJobs["restore-watch"],
+    {
+      delay: delayMs,
+      deduplication: { id: `restore-${data.restoreId}`, ttl: 1000 },
+    }
+  )
 
 export const emptyBucket = (bucketId: string) =>
   storageQueue.add("empty", { bucketId } satisfies StorageJobs["empty"], {

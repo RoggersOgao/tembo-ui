@@ -68,6 +68,21 @@ export function TakeSnapshotDialog({
     setDays(0)
     onClose()
   }
+  const takeIt = () =>
+    take.mutate(
+      {
+        name: name.trim() || undefined,
+        prefix: asFolder(folder) || undefined,
+        expiresInDays: days || undefined,
+      },
+      {
+        onSuccess: (s) => {
+          toast.add({ type: "success", title: `${snapshotName(s)} taken` })
+          close()
+        },
+        onError: (e) => sayFailed("The snapshot was not taken", e),
+      }
+    )
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent>
@@ -78,74 +93,64 @@ export function TakeSnapshotDialog({
             is quick, whatever the size.
           </DialogDescription>
         </DialogHeader>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="snapshot-name">Name</FieldLabel>
-            <Input
-              id="snapshot-name"
-              placeholder="Before the clean-up"
-              maxLength={120}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <FieldDescription>
-              Optional: to know it again later.
-            </FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="snapshot-folder">Only this folder</FieldLabel>
-            <Input
-              id="snapshot-folder"
-              placeholder="photos/2024/"
-              maxLength={1024}
-              value={folder}
-              onChange={(e) => setFolder(e.target.value)}
-            />
-            <FieldDescription>
-              Optional: leave it empty for the whole bucket.
-            </FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="snapshot-expiry">Delete it</FieldLabel>
-            <NativeSelect
-              id="snapshot-expiry"
-              value={String(days)}
-              onChange={(e) => setDays(Number(e.target.value))}
-            >
-              {EXPIRY_DAYS.map(([d, label]) => (
-                <NativeSelectOption key={d} value={String(d)}>
-                  {label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-        </FieldGroup>
+        {/* A form, so Enter in a field takes the snapshot */}
+        <form
+          id="take-snapshot"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!take.isPending) takeIt()
+          }}
+        >
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="snapshot-name">Name</FieldLabel>
+              <Input
+                id="snapshot-name"
+                placeholder="Before the clean-up"
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <FieldDescription>
+                Optional: to know it again later.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="snapshot-folder">
+                Only this folder
+              </FieldLabel>
+              <Input
+                id="snapshot-folder"
+                placeholder="photos/2024/"
+                maxLength={1024}
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+              />
+              <FieldDescription>
+                Optional: leave it empty for the whole bucket.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="snapshot-expiry">Delete it</FieldLabel>
+              <NativeSelect
+                id="snapshot-expiry"
+                value={String(days)}
+                onChange={(e) => setDays(Number(e.target.value))}
+              >
+                {EXPIRY_DAYS.map(([d, label]) => (
+                  <NativeSelectOption key={d} value={String(d)}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          </FieldGroup>
+        </form>
         <DialogFooter>
           <Button variant="outline" onClick={close}>
             Cancel
           </Button>
-          <Button
-            disabled={take.isPending}
-            onClick={() =>
-              take.mutate(
-                {
-                  name: name.trim() || undefined,
-                  prefix: asFolder(folder) || undefined,
-                  expiresInDays: days || undefined,
-                },
-                {
-                  onSuccess: (s) => {
-                    toast.add({
-                      type: "success",
-                      title: `${snapshotName(s)} taken`,
-                    })
-                    close()
-                  },
-                  onError: (e) => sayFailed("The snapshot was not taken", e),
-                }
-              )
-            }
-          >
+          <Button type="submit" form="take-snapshot" disabled={take.isPending}>
             <Camera aria-hidden="true" />{" "}
             {take.isPending ? "Taking…" : "Take snapshot"}
           </Button>
@@ -234,7 +239,7 @@ function RestoreForm({
     const description = file
       ? `${file} in ${into} is replaced by the one from ${when}${keeps ? ". The one there now is kept as an older version" : ". The one there now is gone for good"}. Nothing else changes.`
       : [
-          `Every file in ${whereText(scope)} of ${into} that is in the snapshot is replaced by the one from ${when}, unless it is the same already.`,
+          `Every file in ${scope ? `${whereText(scope)} of ${into}` : into} that is in the snapshot is replaced by the one from ${when}, unless it is the same already.`,
           keeps
             ? "The files there now are kept as older versions."
             : "The files there now are gone for good: this bucket keeps no versions.",
